@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Monitor casa</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icono.png">
+<meta name="apple-mobile-web-app-title" content="Monitor casa">
+<style>
+:root{color-scheme:light dark}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;background:light-dark(#e2e9f0,#0f1a20);color:light-dark(#10242b,#e8f0f3);font:18px/1.45 system-ui,sans-serif}
+main{width:min(100% - 40px,440px);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+h1{font-size:32px;margin:0 0 12px}
+button{width:100%;min-height:56px;border:0;border-radius:16px;background:#0f766e;color:#fff;font:600 18px system-ui;margin-top:16px}
+button:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+textarea{width:100%;box-sizing:border-box;height:110px;margin-top:16px;border-radius:12px;padding:10px;font:12px/1.4 ui-monospace,monospace;background:light-dark(#fff,#16262d);color:inherit;border:1px solid light-dark(#b8c6cf,#36505b)}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>Avisos</h1>
+<p id="t" role="status">Cargando…</p>
+<button id="on" hidden>Activar avisos</button>
+<textarea id="c" readonly aria-label="Código de este iPhone" hidden></textarea>
+<button id="cp" hidden>Copiar código</button>
+</main>
+<script>
+const CLAVE = 'BIWY0DrIHGFwgLeZT1hE_PX_h016tweag3-ZGyJ9SB_ccVhB8_x97CH1l04rkMQAcplBVOdOaJ29uEDuz3cTNDU', $ = id => document.getElementById(id), di = x => { $('t').textContent = x; };
+const bytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+let sw;
+function lista(s){ $('on').hidden = true; $('c').value = JSON.stringify({endpoint: s.endpoint, keys: s.toJSON().keys}); $('c').hidden = $('cp').hidden = false; di('Avisos permitidos en este iPhone. Copia el código y pégalo en el chat con Claude. Si ya lo hiciste, no tienes que hacer nada más.'); }
+$('on').onclick = async () => {
+  try {
+    const s = await sw.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: bytes(CLAVE)}); lista(s);
+  } catch(e){ di(Notification.permission === 'denied' ? 'Las notificaciones están bloqueadas. Actívalas en Ajustes → Notificaciones → Monitor casa y vuelve a abrir esta app.' : 'No se han podido activar: ' + e.message); }
+};
+$('cp').onclick = async () => { try { await navigator.clipboard.writeText($('c').value); $('cp').textContent = 'Copiado'; } catch { $('c').focus(); $('c').select(); } };
+(async () => {
+  if(!matchMedia('(display-mode: standalone)').matches && !navigator.standalone) return di('Para recibir avisos, pulsa Compartir → Añadir a pantalla de inicio. Después abre Monitor casa desde el icono nuevo.');
+  if(!('serviceWorker' in navigator) || !('PushManager' in window)) return di('Este iPhone no admite avisos web. Hace falta iOS 16.4 o posterior.');
+  await navigator.serviceWorker.register('/sw.js'); sw = await navigator.serviceWorker.ready;
+  const s = await sw.pushManager.getSubscription(); if(s) return lista(s);
+  di('Pulsa el botón y permite las notificaciones.'); $('on').hidden = false;
+})().catch(e => di('Algo ha fallado: ' + e.message));
+</script>
+</body>
+</html>

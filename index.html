@@ -2,14 +2,14 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XBS+cXakLxlcy3CcFtIHHYwtDDlouqA8MUWIOsAB0ns=' 'sha256-ZWl9c9LglMf7snXK88dDWTSvQWf+7VaytfoVkZh9ki8='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://api.github.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MN50UABzaO5RiIuBJJ9HDf6ekvW8O7FJrJRGZSNx8/M=' 'sha256-ZWl9c9LglMf7snXK88dDWTSvQWf+7VaytfoVkZh9ki8='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://api.github.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Monitor casa</title>
+<title>Gluco</title>
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icono.png"><link rel="icon" href="/icono.png">
-<meta name="apple-mobile-web-app-title" content="Monitor casa">
+<meta name="apple-mobile-web-app-title" content="Gluco">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -172,7 +172,7 @@ const db = {
 window.claude = {use: async n => n === 'db' ? db : null};
 
 /* ---------- conectar y avisos ---------- */
-const CREAR = 'https://github.com/settings/personal-access-tokens/new?name=Monitor+casa+iPhone&description=App+del+iPhone&target_name=perevey&expires_in=366&contents=write';
+const CREAR = 'https://github.com/settings/personal-access-tokens/new?name=Gluco+iPhone&description=App+del+iPhone&target_name=perevey&expires_in=366&contents=write';
 function panel(){
   $('nube').innerHTML = `<div class="card"><h2 style="font-size:20px">Conecta este iPhone</h2><ol><li><a class="abre" href="${CREAR}" target="_blank" rel="noopener noreferrer">Crear la clave en GitHub</a>En «Repository access» elige <b>Only select repositories</b> y marca solo <b>glucosa-datos</b>. Baja, pulsa <b>Generate token</b> y cópiala.</li><li>Pégala aquí:</li></ol><form><input id="nk" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Clave" placeholder="github_pat_…"><button class="pri">Conectar</button></form><p id="nm" class="mute" role="status">Se guarda solo en este iPhone. No la mandes por el chat.</p></div>`;
   $('nube').querySelector('form').onsubmit = async e => {
@@ -186,24 +186,30 @@ function panel(){
     } catch(x){ di(x.message); b.disabled = false; }
   };
 }
+/* en iPhone cada icono guarda sus propios datos. El de Gluco arranca en /?gluco; el anterior, en / */
+const ENSAFARI = /iPhone/.test(navigator.userAgent) && !navigator.standalone, VIEJO = !!navigator.standalone && (L('viejo', false) || !/gluco/.test(location.search)); if(VIEJO) G('viejo', true);
+function mudanza(){
+  $('mudanza').innerHTML = '<div class="card" style="margin-bottom:14px"><h2 style="font-size:20px">Esta app ahora se llama Gluco</h2><ol style="padding-left:22px"><li>Añade el icono nuevo desde Safari.</li><li>Copia la clave aquí y pégala en Gluco.</li><li>Activa los avisos en Gluco.</li><li>Cuando te llegue el aviso de prueba, borra este icono.</li></ol><button class="pri" id="mk">Copiar la clave</button><p class="mute" id="mm" role="status"></p></div>';
+  $('mk').onclick = async () => { if(cola.length) await envia(); if(cola.length) return $('mm').textContent = 'Hay anotaciones por enviar. Espera a tener conexión y prueba otra vez.'; try { await navigator.clipboard.writeText(clave); $('mm').textContent = 'Copiada. Pégala en Gluco y en ningún otro sitio.'; } catch { $('mm').textContent = 'No se ha podido copiar.'; } };
+}
 const bytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 async function avisos(){
   if(!('serviceWorker' in navigator)) return; await navigator.serviceWorker.register('/sw.js'); const sw = await navigator.serviceWorker.ready;
   if(!clave) return; const n = $('nube');
-  if(!('PushManager' in window)){ if(/iPhone/.test(navigator.userAgent) && !navigator.standalone) n.innerHTML = '<div class="card">Para recibir avisos, pulsa Compartir → Añadir a pantalla de inicio y abre Monitor casa desde el icono.</div>'; return; }
+  if(!('PushManager' in window)) return;
   const apuntaAviso = s => cambia('avisos.json', l => { l = Array.isArray(l) ? l : []; return l.some(x => x.endpoint === s.endpoint) ? undefined : [{endpoint: s.endpoint, keys: s.toJSON().keys}, ...l].slice(0, 5); });
   const s = await sw.pushManager.getSubscription(); if(s) return apuntaAviso(s);
   if(!/iPhone/.test(navigator.userAgent)) return;
   n.innerHTML = '<div class="card"><p style="margin:0 0 10px">Los avisos de hipo e híper están apagados en este iPhone.</p><button class="pri" id="na">Activar avisos</button><p id="nam" class="mute" role="status"></p></div>';
-  $('na').onclick = async () => { try { await apuntaAviso(await sw.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: bytes(PUSH)})); n.innerHTML = ''; } catch(e){ $('nam').textContent = Notification.permission === 'denied' ? 'Actívalas en Ajustes → Notificaciones → Monitor casa.' : 'No se han podido activar: ' + e.message; } };
+  $('na').onclick = async () => { try { await apuntaAviso(await sw.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: bytes(PUSH)})); n.innerHTML = ''; } catch(e){ $('nam').textContent = Notification.permission === 'denied' ? 'Actívalas en Ajustes → Notificaciones → Gluco.' : 'No se han podido activar: ' + e.message; } };
 }
-addEventListener('DOMContentLoaded', () => { enlaza(); estado(); if(!clave) panel(); avisos().catch(() => {}); lee(); setInterval(lee, 30000); setInterval(estado, 15000); });
+addEventListener('DOMContentLoaded', () => { enlaza(); estado(); if(ENSAFARI) $('nube').innerHTML = '<div class="card">Pulsa <b>Compartir</b> → <b>Añadir a pantalla de inicio</b> y después abre <b>Gluco</b> desde su icono.</div>'; else if(!clave) panel(); else if(VIEJO) mudanza(); avisos().catch(() => {}); lee(); setInterval(lee, 30000); setInterval(estado, 15000); });
 document.addEventListener('visibilitychange', () => { if(!document.hidden) lee(); }); addEventListener('online', lee);
 }
 </script>
 <main class="wrap" id="home">
-  <div class="top"><h1>Monitor casa</h1><div class="row"><div id="conn" role="status">Conectando…</div><button id="fix" hidden>Revisar y reconectar</button></div></div>
-  <div id="nube"></div>
+  <div class="top"><h1>Gluco</h1><div class="row"><div id="conn" role="status">Conectando…</div><button id="fix" hidden>Revisar y reconectar</button></div></div>
+  <div id="mudanza"></div><div id="nube"></div>
   <div id="setup"></div>
   <section class="card now">
     <div><span class="big" id="val">--</span><span id="arrow"></span> <span class="unit">mg/dL</span><div id="ago">Esperando la primera lectura</div></div>

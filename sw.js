@@ -12,6 +12,6 @@ self.addEventListener('fetch', e => {
 });
 self.addEventListener('push', e => {
   let n = {}; try { n = e.data.json().notification; } catch {}
-  e.waitUntil(self.registration.showNotification(n.title || 'Monitor casa', {body: n.body || 'Aviso de glucosa: abre LibreLink.', lang: 'es', icon: '/icono.png'}));
+  e.waitUntil(self.registration.showNotification(n.title || 'Gluco', {body: n.body || 'Aviso de glucosa: abre LibreLink.', lang: 'es', icon: '/icono.png'}));
 });
-self.addEventListener('notificationclick', e => { e.notification.close(); e.waitUntil((async () => { const v = await self.clients.matchAll({type: 'window'}); return v[0] ? v[0].focus() : self.clients.openWindow('/'); })()); });
+self.addEventListener('notificationclick', e => { e.notification.close(); e.waitUntil((async () => { const v = await self.clients.matchAll({type: 'window'}); return v[0] ? v[0].focus() : self.clients.openWindow('/?gluco'); })()); });

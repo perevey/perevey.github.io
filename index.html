@@ -2,49 +2,843 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XBS+cXakLxlcy3CcFtIHHYwtDDlouqA8MUWIOsAB0ns=' 'sha256-ZWl9c9LglMf7snXK88dDWTSvQWf+7VaytfoVkZh9ki8='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://api.github.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Monitor casa</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" href="/icono.png">
+<link rel="apple-touch-icon" href="/icono.png"><link rel="icon" href="/icono.png">
 <meta name="apple-mobile-web-app-title" content="Monitor casa">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark}
-body{margin:0;min-height:100dvh;display:grid;place-items:center;background:light-dark(#e2e9f0,#0f1a20);color:light-dark(#10242b,#e8f0f3);font:18px/1.45 system-ui,sans-serif}
-main{width:min(100% - 40px,440px);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-h1{font-size:32px;margin:0 0 12px}
-button{width:100%;min-height:56px;border:0;border-radius:16px;background:#0f766e;color:#fff;font:600 18px system-ui;margin-top:16px}
-button:focus-visible{outline:3px solid currentColor;outline-offset:3px}
-textarea{width:100%;box-sizing:border-box;height:110px;margin-top:16px;border-radius:12px;padding:10px;font:12px/1.4 ui-monospace,monospace;background:light-dark(#fff,#16262d);color:inherit;border:1px solid light-dark(#b8c6cf,#36505b)}
-[hidden]{display:none}
+:root{color-scheme:light dark;--base:light-dark(#e4ebf0,#15232a);--ink:light-dark(#0d1f1b,#e6f2ef);--mute:light-dark(#566a73,#93abb3);--sd:light-dark(rgba(150,166,186,.55),rgba(0,0,0,.6));--sl:light-dark(rgba(255,255,255,.95),rgba(255,255,255,.05));--glass:light-dark(rgba(255,255,255,.45),rgba(26,44,52,.45));--gb:light-dark(rgba(255,255,255,.75),rgba(255,255,255,.09));--line:light-dark(rgba(120,140,160,.22),rgba(255,255,255,.08));--teal:#0f766e;--band:light-dark(rgba(16,185,129,.16),rgba(16,185,129,.14));--meal:#ea580c;--rap:#2563eb;--len:#7c3aed;--low:#dc2626;--high:#d97706;--ok:#059669;--st:#0f766e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh;background:var(--base);background-image:radial-gradient(40vw 40vw at 8% 0%,rgba(20,184,166,.28),transparent 70%),radial-gradient(35vw 35vw at 100% 30%,rgba(234,88,12,.18),transparent 70%),radial-gradient(45vw 45vw at 40% 110%,rgba(56,189,248,.18),transparent 70%);background-attachment:fixed}
+h1,h2,h3,.big{font-family:Outfit,system-ui,sans-serif;margin:0}
+button,input,select{font:inherit;font-size:16px;color:var(--ink)}
+button{min-height:44px;border:0;border-radius:14px;background:var(--base);padding:0 16px;cursor:pointer;box-shadow:5px 5px 12px var(--sd),-5px -5px 12px var(--sl)}
+button:active,button[aria-pressed=true]{box-shadow:inset 4px 4px 9px var(--sd),inset -4px -4px 9px var(--sl)}
+button.pri{background:linear-gradient(135deg,#14b8a6,#0f766e);color:#fff;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+input,select{min-height:44px;border:0;border-radius:12px;padding:0 12px;background:var(--base);box-shadow:inset 4px 4px 9px var(--sd),inset -4px -4px 9px var(--sl)}
+.wrap{max-width:1100px;margin:0 auto;padding:16px;padding-bottom:120px}
+.card{background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);border:1px solid var(--gb);border-radius:26px;padding:18px;box-shadow:10px 10px 24px var(--sd),-10px -10px 24px var(--sl)}
+.mute{color:var(--mute);font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button{transition:box-shadow .15s}
+::view-transition-group(shared){animation-duration:.45s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+::view-transition-old(shared),::view-transition-new(shared){height:100%;width:100%;object-fit:cover;overflow:hidden}
+::view-transition-new(shared){animation-duration:.45s}
+@keyframes reveal{from{clip-path:circle(0 at var(--ox,50%) var(--oy,100%))}to{clip-path:circle(150% at var(--ox,50%) var(--oy,100%))}}
+.sheet.anim{animation:reveal .45s cubic-bezier(.2,.8,.2,1)}
 </style>
 </head>
 <body>
-<main>
-<h1>Avisos</h1>
-<p id="t" role="status">Cargando…</p>
-<button id="on" hidden>Activar avisos</button>
-<textarea id="c" readonly aria-label="Código de este iPhone" hidden></textarea>
-<button id="cp" hidden>Copiar código</button>
-</main>
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.top h1{font-size:24px}
+#conn{font-size:14px;color:var(--mute)}
+.now{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;color:#fff;background:linear-gradient(140deg,color-mix(in srgb,var(--st) 82%,transparent),color-mix(in srgb,var(--st) 48%,transparent));border:1px solid rgba(255,255,255,.35);transition:background .6s}
+.now .big{font-size:clamp(72px,16vw,112px);line-height:1;font-weight:700}
+#arrow{font-size:clamp(40px,9vw,60px);margin-left:6px}
+.now .unit{font-size:18px;opacity:.85}
+#chip{display:inline-block;padding:5px 14px;border-radius:999px;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.35);font-weight:600}
+#ago{opacity:.9;font-size:14px;margin-top:8px}
+.daily{margin-top:16px}
+#chart{width:100%;height:clamp(220px,38vh,360px);display:block}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+#setup:empty{display:none}#setup{margin-bottom:14px}
+.dock{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:760px;margin:0 auto;z-index:5}
+.dock button{min-height:64px;border-radius:20px;font-weight:600;font-size:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--glass);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--gb)}
+.dock svg{width:22px;height:22px}
+</style>
+<style>
+#alert{position:fixed;z-index:20;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;max-width:620px;max-height:calc(100dvh - 24px);overflow:auto;margin:0 auto;padding:16px 18px;border-radius:24px;color:#fff;background:color-mix(in srgb,var(--ac) 92%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.4);box-shadow:0 18px 50px rgba(0,0,0,.35)}
+#alert[hidden]{display:none}
+#alert h2{font-size:21px}#alert ul{margin:8px 0;padding-left:20px}#alert li{margin:5px 0}
+#alert .ctx{font-size:14px}
+#alert button{background:#fff;color:#111;box-shadow:none;font-weight:600;width:100%;margin-top:8px}
+</style>
+<div id="alert" role="alert" hidden></div>
+<style>
+.dock:has(a.chat:not([hidden])){grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.dock a{min-height:64px;border-radius:20px;font-weight:600;font-size:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--glass);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--gb);color:var(--ink);text-decoration:none;box-shadow:5px 5px 12px var(--sd),-5px -5px 12px var(--sl)}
+@media(max-width:480px){.dock button,.dock a{font-size:14px;padding:0 4px}}
+a[hidden]{display:none!important}
+a:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.abre{display:flex;align-items:center;justify-content:center;min-height:56px;flex:1;padding:0 16px;border-radius:14px;background:linear-gradient(135deg,#0f8f80,#0f766e);color:#fff;font-weight:600;text-decoration:none;text-align:center}
+#informe .card:has(#askAdv){display:none}.meal{grid-template-columns:minmax(0,1fr)}
+#home>.top{padding-top:env(safe-area-inset-top)}
+#nube{margin-bottom:14px}#nube:empty{display:none}#nube ol{margin:10px 0;padding-left:22px}#nube li{margin:8px 0}#nube form{display:flex;gap:8px;flex-wrap:wrap}#nube input{flex:1 1 180px}#nube .card{margin-bottom:12px}
+</style>
 <script>
-const CLAVE = 'BIWY0DrIHGFwgLeZT1hE_PX_h016tweag3-ZGyJ9SB_ccVhB8_x97CH1l04rkMQAcplBVOdOaJ29uEDuz3cTNDU', $ = id => document.getElementById(id), di = x => { $('t').textContent = x; };
-const bytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
-let sw;
-function lista(s){ $('on').hidden = true; $('c').value = JSON.stringify({endpoint: s.endpoint, keys: s.toJSON().keys}); $('c').hidden = $('cp').hidden = false; di('Avisos permitidos en este iPhone. Copia el código y pégalo en el chat con Claude. Si ya lo hiciste, no tienes que hacer nada más.'); }
-$('on').onclick = async () => {
-  try {
-    const s = await sw.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: bytes(CLAVE)}); lista(s);
-  } catch(e){ di(Notification.permission === 'denied' ? 'Las notificaciones están bloqueadas. Actívalas en Ajustes → Notificaciones → Monitor casa y vuelve a abrir esta app.' : 'No se han podido activar: ' + e.message); }
+/* Datos: repositorio privado del dueño, con una clave que se guarda solo en este aparato.
+   ahora.json, dias/ y registro.json los escribe Monitor casa. Aquí solo se escribe iphone.json (cola de cambios) y avisos.json */
+{
+const API = 'https://api.github.com/repos/perevey/glucosa-datos', PUSH = 'BIWY0DrIHGFwgLeZT1hE_PX_h016tweag3-ZGyJ9SB_ccVhB8_x97CH1l04rkMQAcplBVOdOaJ29uEDuz3cTNDU', MIN = 60e3, DIA = 864e5;
+const $ = id => document.getElementById(id), L = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, G = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+let clave = L('clave', ''), S = {ahora: L('ahora', null), reg: L('reg', null), ops: L('ops', []), dias: L('dias', {})}, cola = L('cola', []), et = {}, fallo = '', visto = 0, ultDias = 0, chat = L('chat', '');
+const hora = t => new Date(t).toLocaleTimeString('es-ES', {hour: '2-digit', minute: '2-digit'});
+class Err extends Error { constructor(c){ super(c === 401 ? 'La clave ya no vale: crea otra' : c === 403 ? 'La clave no tiene permiso para guardar' : c === 404 ? 'La clave no ve tus datos: elige glucosa-datos al crearla' : c === 429 ? 'Demasiadas consultas: espera un rato' : 'GitHub responde con error ' + c); this.c = c; } }
+const pide = async (m, ruta, {b, h, k = clave} = {}) => { try { return await fetch(API + ruta, {method: m, cache: 'no-store', signal: AbortSignal.timeout(20000), headers: {Authorization: 'Bearer ' + k, ...h}, body: b && JSON.stringify(b)}); } catch { throw new Error('Sin conexión a internet'); } };
+/* undefined = no ha cambiado; null = no existe */
+const crudo = async (ruta, e) => { const g = await pide('GET', '/contents/' + ruta, {h: {Accept: 'application/vnd.github.raw+json', ...(e && {'If-None-Match': e})}}); if(g.status === 304) return undefined; if(g.status === 404) return null; if(!g.ok) throw new Err(g.headers.get('x-ratelimit-remaining') === '0' ? 429 : g.status); const j = await g.json(); et[ruta] = g.headers.get('etag'); return j; };
+const aTxt = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0))), aB64 = s => btoa(Array.from(new TextEncoder().encode(s), c => String.fromCharCode(c)).join(''));
+/* cambia un archivo sin pisar a nadie: si otro ha escrito mientras tanto, vuelve a leer y repite */
+async function cambia(ruta, f){
+  for(let i = 0; i < 5; i++){
+    const g = await pide('GET', '/contents/' + ruta); if(!g.ok && g.status !== 404) throw new Err(g.status);
+    const j = g.ok ? await g.json() : null, n = f(j ? JSON.parse(aTxt(j.content)) : null); if(n === undefined) return;
+    const p = await pide('PUT', '/contents/' + ruta, {b: {message: 'iPhone: ' + ruta, content: aB64(JSON.stringify(n)), ...(j && {sha: j.sha})}});
+    if(p.ok) return n; if(![409, 422].includes(p.status)) throw new Err(p.status === 404 ? 403 : p.status);
+    await new Promise(ok => setTimeout(ok, 300 + 700*Math.random()));
+  }
+  throw new Error('No se ha podido guardar: prueba otra vez');
+}
+
+/* ---------- lo que ve la app ---------- */
+const hechas = () => new Set(S.reg?.ops || []);
+const vista = c => { const o = {...S.reg?.[c]}, ya = hechas(), v = new Set(); for(const x of [...S.ops, ...cola]){ if(x.c !== c || ya.has(x.op) || v.has(x.op)) continue; v.add(x.op); if(x.v === null) delete o[x.id]; else o[x.id] = {...o[x.id], ...x.v}; } return o; };
+const dif = t => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {timeZone: 'Europe/Madrid', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23'}).formatToParts(t).map(x => [x.type, +x.value])); return Date.UTC(p.year, p.month-1, p.day, p.hour, p.minute) - Math.floor(t/MIN)*MIN; };
+const dia = t => new Date(t).toLocaleDateString('sv-SE', {timeZone: 'Europe/Madrid'});
+function lecturas(){
+  const m = new Map(), lim = Date.now() - 14*DIA;
+  for(const [d, x] of Object.entries(S.dias)){ const z = Date.parse(d + 'T00:00Z'), a = dif(z), b = dif(z + DIA - 3*36e5); for(const [h, v, f] of x.r || []){ const u = z + (+h.slice(0, 2)*60 + +h.slice(3))*MIN, t = u - (a === b ? a : dif(u - b)); if(t >= lim) m.set(Math.floor(t/MIN), [t, v, f]); } }
+  for(const x of S.ahora?.r || []) if(x[0] >= lim) m.set(Math.floor(x[0]/MIN), x);
+  return [...m.values()].sort((a, b) => a[0] - b[0]);
+}
+const subs = {}; let firma = {};
+const emite = todo => {
+  for(const c of ['insulin', 'meals']) if(S.reg || visto){ const o = vista(c), k = JSON.stringify(o); if(todo || firma[c] !== k){ firma[c] = k; for(const f of subs[c] || []) f({docs: Object.entries(o).map(([id, d]) => ({id, data: () => d}))}); } }
+  const r = lecturas(), k = r.length + '|' + (r.at(-1) || ''); if(r.length && (todo || firma.r !== k)){ firma.r = k; for(const f of subs.r || []) f({exists: true, data: () => ({updated: S.ahora?.subido ? Date.parse(S.ahora.subido) : 0, r})}); }
+  estado();
 };
-$('cp').onclick = async () => { try { await navigator.clipboard.writeText($('c').value); $('cp').textContent = 'Copiado'; } catch { $('c').focus(); $('c').select(); } };
+function estado(){
+  const c = $('conn'); if(!c) return; if(!clave) return c.textContent = 'Sin conectar';
+  const p = cola.length ? ` · ${cola.length} ${cola.length > 1 ? 'anotaciones' : 'anotación'} por enviar` : '', s = S.ahora?.subido ? Date.parse(S.ahora.subido) : 0;
+  c.textContent = (fallo ? fallo + (visto ? `. Visto a las ${hora(visto)}` : '') : !visto ? 'Actualizando…' : !s ? 'Monitor casa aún no envía datos' : Date.now() - s > 13*MIN ? `Monitor casa no envía datos desde las ${hora(s)}` : S.ahora.sensor && S.ahora.sensor !== 'En directo' ? S.ahora.sensor : 'Al día') + p;
+}
+
+/* ---------- leer ---------- */
+let leyendo = false;
+async function lee(){
+  if(!clave || leyendo || document.hidden) return; leyendo = true;
+  try {
+    const hoy = dia(Date.now()), quiero = Array.from({length: 14}, (_, i) => dia(Date.now() - i*DIA)), viejo = Date.now() - ultDias > 15*MIN;
+    const q = quiero.filter((d, i) => i < 2 ? viejo : !S.dias[d]?.fin);
+    const [a, r, o, ...dd] = await Promise.all([crudo('ahora.json', et['ahora.json']), crudo('registro.json', et['registro.json']), crudo('iphone.json', et['iphone.json']), ...q.map(d => crudo(`dias/${d}.json`, et[`dias/${d}.json`]))]);
+    if(!a && !r && a === null && r === null){ const g = await pide('GET', ''); if(!g.ok) throw new Err(g.status); }
+    if(a){ S.ahora = a; G('ahora', a); } if(r){ S.reg = r; G('reg', r); } if(o !== undefined){ S.ops = o?.ops || []; G('ops', S.ops); }
+    q.forEach((d, i) => { const x = dd[i]; if(x === undefined) return; S.dias[d] = {r: x?.r || [], fin: d < quiero[1]}; }); if(q.length){ for(const d in S.dias) if(!quiero.includes(d)) delete S.dias[d]; G('dias', S.dias); if(viejo) ultDias = Date.now(); }
+    /* lo ya hecho por Monitor casa sale de la cola */
+    const ya = hechas(), n = cola.filter(x => !ya.has(x.op)); if(n.length !== cola.length){ cola = n; G('cola', cola); }
+    fallo = ''; visto = Date.now(); emite();
+    if(cola.length) await envia();
+    if(!chat){ const e = await crudo('enlaces.json'); if(/^https:\/\/claude\.ai\//.test(e?.chat || '')){ chat = e.chat; G('chat', chat); enlaza(); } }
+  } catch(e){ fallo = e.message; if(e.c === 401) panel(); }
+  leyendo = false; emite();
+}
+const enlaza = () => { for(const a of document.querySelectorAll('a.chat')){ a.hidden = !chat; if(chat) a.href = chat; } };
+
+/* ---------- escribir ---------- */
+let envio = null;
+const envia = () => envio ||= (async () => {
+  try {
+    while(cola.length){
+      const mias = [...cola], reg = await crudo('registro.json'); if(reg){ S.reg = reg; G('reg', reg); } const ya = hechas();
+      const n = await cambia('iphone.json', o => { const l = (o?.ops || []).filter(x => !ya.has(x.op)), v = new Set(l.map(x => x.op)); return {ops: [...l, ...mias.filter(x => !v.has(x.op) && !ya.has(x.op))]}; });
+      S.ops = n.ops; G('ops', S.ops); const f = new Set(mias.map(x => x.op)); cola = cola.filter(x => !f.has(x.op)); G('cola', cola);
+    }
+    fallo = '';
+  } catch(e){ fallo = e.message; }
+  envio = null; emite();
+})();
+async function apunta(c, id, v){
+  if(!clave) throw new Error('primero conecta este iPhone');
+  if(v && v.t > Date.now() + 10*MIN) throw new Error('la hora está en el futuro');
+  if(v && c === 'meals' && !(v.total < 1000)) throw new Error('revisa los hidratos');
+  if(v){ v = {...v}; delete v.photo; delete v.resp; }
+  cola.push({op: Date.now() + '-' + crypto.randomUUID().slice(0, 8), c, id, v}); G('cola', cola); emite(); await envia(); if(cola.length) await envia();
+}
+const db = {
+  collection: c => ({onSnapshot: f => { (subs[c] ||= []).push(f); emite(true); }}),
+  doc: p => { const [c, id] = p.split('/'); return p === 'sync/readings' ? {onSnapshot: f => { (subs.r ||= []).push(f); emite(true); }} : {set: v => apunta(c, id, v), delete: () => apunta(c, id, null), update: async () => {}}; }};
+window.claude = {use: async n => n === 'db' ? db : null};
+
+/* ---------- conectar y avisos ---------- */
+const CREAR = 'https://github.com/settings/personal-access-tokens/new?name=Monitor+casa+iPhone&description=App+del+iPhone&target_name=perevey&expires_in=366&contents=write';
+function panel(){
+  $('nube').innerHTML = `<div class="card"><h2 style="font-size:20px">Conecta este iPhone</h2><ol><li><a class="abre" href="${CREAR}" target="_blank" rel="noopener noreferrer">Crear la clave en GitHub</a>En «Repository access» elige <b>Only select repositories</b> y marca solo <b>glucosa-datos</b>. Baja, pulsa <b>Generate token</b> y cópiala.</li><li>Pégala aquí:</li></ol><form><input id="nk" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Clave" placeholder="github_pat_…"><button class="pri">Conectar</button></form><p id="nm" class="mute" role="status">Se guarda solo en este iPhone. No la mandes por el chat.</p></div>`;
+  $('nube').querySelector('form').onsubmit = async e => {
+    e.preventDefault(); const k = $('nk').value.trim(), b = e.target.querySelector('button'), di = t => { $('nm').textContent = t; };
+    if(!/^github_pat_\w{20,}$/.test(k)) return di('Eso no parece la clave: empieza por github_pat_');
+    b.disabled = true; di('Comprobando…');
+    try {
+      const g = await pide('GET', '', {k}); if(!g.ok) throw new Err(g.status); if((await g.json()).private !== true) throw new Error('El repositorio es público: no conecto');
+      const antes = clave; clave = k; try { await cambia('iphone.json', o => ({ops: o?.ops || []})); } catch(x){ clave = antes; throw x; }
+      G('clave', k); $('nube').innerHTML = ''; et = {}; ultDias = 0; fallo = ''; await lee(); avisos();
+    } catch(x){ di(x.message); b.disabled = false; }
+  };
+}
+const bytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+async function avisos(){
+  if(!('serviceWorker' in navigator)) return; await navigator.serviceWorker.register('/sw.js'); const sw = await navigator.serviceWorker.ready;
+  if(!clave) return; const n = $('nube');
+  if(!('PushManager' in window)){ if(/iPhone/.test(navigator.userAgent) && !navigator.standalone) n.innerHTML = '<div class="card">Para recibir avisos, pulsa Compartir → Añadir a pantalla de inicio y abre Monitor casa desde el icono.</div>'; return; }
+  const apuntaAviso = s => cambia('avisos.json', l => { l = Array.isArray(l) ? l : []; return l.some(x => x.endpoint === s.endpoint) ? undefined : [{endpoint: s.endpoint, keys: s.toJSON().keys}, ...l].slice(0, 5); });
+  const s = await sw.pushManager.getSubscription(); if(s) return apuntaAviso(s);
+  if(!/iPhone/.test(navigator.userAgent)) return;
+  n.innerHTML = '<div class="card"><p style="margin:0 0 10px">Los avisos de hipo e híper están apagados en este iPhone.</p><button class="pri" id="na">Activar avisos</button><p id="nam" class="mute" role="status"></p></div>';
+  $('na').onclick = async () => { try { await apuntaAviso(await sw.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: bytes(PUSH)})); n.innerHTML = ''; } catch(e){ $('nam').textContent = Notification.permission === 'denied' ? 'Actívalas en Ajustes → Notificaciones → Monitor casa.' : 'No se han podido activar: ' + e.message; } };
+}
+addEventListener('DOMContentLoaded', () => { enlaza(); estado(); if(!clave) panel(); avisos().catch(() => {}); lee(); setInterval(lee, 30000); setInterval(estado, 15000); });
+document.addEventListener('visibilitychange', () => { if(!document.hidden) lee(); }); addEventListener('online', lee);
+}
+</script>
+<main class="wrap" id="home">
+  <div class="top"><h1>Monitor casa</h1><div class="row"><div id="conn" role="status">Conectando…</div><button id="fix" hidden>Revisar y reconectar</button></div></div>
+  <div id="nube"></div>
+  <div id="setup"></div>
+  <section class="card now">
+    <div><span class="big" id="val">--</span><span id="arrow"></span> <span class="unit">mg/dL</span><div id="ago">Esperando la primera lectura</div></div>
+    <span id="chip">Sin datos</span>
+  </section>
+  <style>
+#iob{--rap:light-dark(#1d4ed8,#93b4ff);--len:light-dark(#6d28d9,#c4a8ff);--mute:light-dark(#455962,#a9bfc7);margin-top:16px}
+.iobg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:10px}
+@media(max-width:560px){.iobg{grid-template-columns:minmax(0,1fr);gap:18px}.iobg>div+div{border-top:1px solid var(--line);padding-top:16px}}
+#iobR{--c:var(--rap)}#iobL{--c:var(--len)}
+.iobg .big{font-size:34px;font-weight:700;color:var(--c)}
+.iobg p{margin:6px 0 0}.iend{font-weight:600;font-size:15px}
+.idose{margin-top:12px;font-size:14px}
+.ibar{height:10px;border-radius:999px;background:var(--line);overflow:hidden;margin:5px 0 3px}
+.ibar i{display:block;height:100%;border-radius:999px;background:var(--c)}
+  </style>
+  <section class="card" id="iob" aria-label="Insulina activa">
+    <h2 style="font-size:18px">Insulina activa</h2>
+    <div class="iobg"><div id="iobR"></div><div id="iobL"></div></div>
+    <p class="mute" style="margin:14px 0 0">Estimación con las dosis que has registrado. La barra es el tiempo de efecto que queda. No la uses para calcular dosis.</p>
+  </section>
+  <section class="card daily">
+    <div class="top" style="margin:0 0 6px"><h2 style="font-size:18px">Últimas 24 horas</h2><span class="mute" id="todayTir"></span></div>
+    <svg id="chart" role="img" aria-label="Gráfica de glucosa de las últimas 24 horas con rango 70 a 180, comidas e insulina"></svg>
+    <div class="legend"><span><i style="background:var(--band);border-radius:2px"></i>Rango 70–180</span><span><i style="background:var(--meal)"></i>Comida</span><span><i style="background:var(--rap)"></i>Rápida (sombra: potencia del efecto)</span><span><i style="background:var(--len)"></i>Lenta (línea: efecto)</span></div>
+  </section>
+</main>
+<nav class="dock" aria-label="Acciones">
+  <button data-go="insulina"><svg viewBox="0 0 24 24" fill="none" stroke="var(--rap)" stroke-width="2" stroke-linecap="round"><path d="M18 2l4 4M17 7l-9.5 9.5M14 4l6 6M6 14l4 4M3 21l4-4"/></svg>Insulina</button>
+  <button data-go="comida"><svg viewBox="0 0 24 24" fill="none" stroke="var(--meal)" stroke-width="2" stroke-linecap="round"><path d="M7 2v20M4 2v6a3 3 0 006 0V2M17 2c-2 2-3 5-3 8h4V2zM17 10v12"/></svg>Comida</button>
+  <button data-go="informe"><svg viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Informe</button>
+  <a class="chat" hidden target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="var(--high)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-8 8H4l2-3a8 8 0 1115-5z"/></svg>Claude</a>
+</nav>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:10;overflow-y:auto;display:none;background:var(--base);background-image:inherit}
+.sheet.on{display:block}
+.sheet .wrap{padding-bottom:40px}
+.shead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:-16px -16px 16px;position:sticky;top:0;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;z-index:3;background:var(--glass);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-bottom:1px solid var(--gb)}
+.shead h2{font-size:24px;flex:1}
+.back{min-width:44px;min-height:48px;padding:0 18px;font-weight:600}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.seg button{min-height:56px;font-weight:600}
+.seg button[aria-pressed=true]{color:#fff}
+#tRap[aria-pressed=true]{background:var(--rap)}#tLen[aria-pressed=true]{background:var(--len)}
+.list{display:flex;flex-direction:column;margin-top:14px}
+.li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 2px;border-top:1px solid var(--line)}
+.del{min-height:34px;font-size:13px;padding:0 10px}
+.tot{font-family:Outfit,system-ui,sans-serif;font-size:26px;font-weight:700}
+</style>
+<section class="sheet" id="insulina" aria-label="Insulina">
+  <div class="wrap">
+    <div class="shead"><button class="back" data-go="">← Volver</button><h2>Insulina</h2></div>
+    <div class="card">
+      <div class="seg"><button id="tRap" aria-pressed="true">Rápida</button><button id="tLen" aria-pressed="false">Lenta</button></div>
+      <div class="row" style="margin-top:14px">
+        <label class="mute" for="iunits">Unidades</label><input id="iunits" type="number" inputmode="decimal" min="0" step="0.5" placeholder="0" style="width:110px">
+        <label class="mute" for="itime">Hora</label><input id="itime" type="datetime-local">
+        <button class="pri" id="saveIns">Guardar dosis</button>
+      </div>
+      <div id="imsg" class="mute" style="margin-top:8px"></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="row" style="justify-content:space-between"><h3>Hoy</h3><div class="row" id="itot"></div></div>
+      <div class="list" id="ilist"></div>
+    </div>
+    <p class="mute">Solo registra lo que te pones: no calcula ni recomienda dosis.</p>
+  </div>
+</section>
+
+<style>
+#draft{display:none;margin-bottom:16px}
+.dgrid{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:16px}
+@media(max-width:640px){.dgrid{grid-template-columns:minmax(0,1fr)}}
+#prev{width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px;background:var(--line)}
+.items{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.it{display:grid;grid-template-columns:minmax(0,1fr) 90px 44px;gap:8px;align-items:center}
+.it input{width:100%}
+#mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-top:16px}
+.meal{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:start}
+.meal img,.meal .ph{width:84px;height:84px;border-radius:16px;object-fit:cover;background:var(--line)}
+.meal h3{font-size:16px}
+.resp{margin-top:6px;font-size:14px}.resp b{color:var(--meal)}
+</style>
+<section class="sheet" id="comida" aria-label="Comida">
+  <div class="wrap">
+    <div class="shead"><button class="back" data-go="">← Volver</button><h2>Comida</h2></div>
+    <div class="row">
+      <input type="file" id="photo" accept="image/*" capture="environment" hidden aria-label="Foto de la comida">
+      <button class="pri" id="addBtn" hidden>Foto</button><a class="pri abre chat" hidden target="_blank" rel="noopener noreferrer">Foto: enviar a Claude</a>
+      <button id="addManual" style="min-height:56px;flex:1">Escribir hidratos</button>
+    </div>
+    <div class="card" id="draft" style="margin-top:16px">
+      <div class="dgrid">
+        <img id="prev" alt="Foto de la comida">
+        <div>
+          <div id="dstatus" class="mute"></div>
+          <div class="items" id="items"></div>
+          <button id="addItem">+ Alimento</button>
+          <p style="margin:12px 0 4px">Total: <span class="tot" id="tot">0 g</span> <span class="mute" id="rac"></span></p>
+          <div id="dnote" class="mute"></div>
+          <div class="row" style="margin-top:12px">
+            <label for="mtime" class="mute">Hora</label><input type="datetime-local" id="mtime">
+            <button class="pri" id="saveMeal">Guardar comida</button><button id="cancelMeal">Cancelar</button>
+          </div>
+          
+        </div>
+      </div>
+    </div>
+    <div id="mlist"></div>
+    <p class="mute" id="mempty">Aún no hay comidas guardadas.</p>
+  </div>
+</section>
+
+<style>
+/* Informe: mosaico de cristal sobre la pantalla principal. --ga = opacidad del cristal */
+#informe{--ga:60%;--teal:light-dark(#0f766e,#2dd4bf);--mute:light-dark(#33474f,#c0d0d6);--tint:light-dark(#fff,#16262d);--vl:light-dark(#991b1b,#fca5a5);--vh:light-dark(#92400e,#fcd34d);--low:light-dark(#b91c1c,#f87171);--high:light-dark(#a14a06,#fbbf24);--ok:light-dark(#047857,#34d399);--rap:light-dark(#1d4ed8,#93b4ff);--len:light-dark(#6d28d9,#c4a8ff);--meal:light-dark(#b93e06,#fb923c);background:color-mix(in srgb,var(--base) 22%,transparent)}
+#informe .card,#informe .shead{background:color-mix(in srgb,var(--tint) var(--ga),transparent);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);border:1px solid light-dark(rgba(255,255,255,.8),rgba(255,255,255,.16));box-shadow:0 10px 30px rgba(10,30,40,.16)}
+#informe .card{border-radius:24px;padding:16px}
+#informe .shead{margin:0 0 12px;top:12px;border-radius:24px;padding:12px 16px}
+.bento{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.w2{grid-column:span 2}.w3{grid-column:span 3}.w4{grid-column:1/-1}.h2{grid-row:span 2}
+.kpi{display:flex;flex-direction:column;justify-content:space-between;gap:4px}
+.hero{display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+.hero .huge{font-family:Outfit,system-ui,sans-serif;font-weight:700;font-size:clamp(56px,8vw,84px);line-height:1;color:var(--ok)}
+.days{max-height:300px;overflow:auto}
+@media(max-width:760px){.bento{grid-template-columns:repeat(2,minmax(0,1fr))}.w3{grid-column:1/-1}.h2{grid-row:auto}}
+body:has(.sheet.on){overflow:hidden}
+body:has(#informe.on) .dock{opacity:0}
+.kpi .big{font-size:30px;font-weight:700}
+.kpi .tg{font-size:12px;color:var(--mute)}
+.tirbar{display:flex;height:34px;border-radius:12px;overflow:hidden;margin:10px 0 6px;box-shadow:inset 2px 2px 5px var(--sd),inset -2px -2px 5px var(--sl)}
+.tirbar i{display:block;height:100%}
+.tirleg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;font-size:12px}.tirleg .tg{font-size:11px}
+.tirleg b{display:block;font-family:Outfit,system-ui,sans-serif;font-size:16px;white-space:nowrap}
+#agp{width:100%;height:260px;display:block}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:right;padding:8px 6px;border-top:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600;border-top:0}
+.scroll{overflow-x:auto}
+#advice{display:none;margin-top:16px}
+.adv h3{font-size:18px;margin:14px 0 6px}
+.adv ul{margin:0;padding-left:20px}.adv li{margin:6px 0}
+.pri-a{color:var(--low);font-weight:600}.pri-m{color:var(--high);font-weight:600}.pri-b{color:var(--ok);font-weight:600}
+</style>
+<section class="sheet" id="informe" aria-label="Informe">
+  <div class="wrap">
+    <div class="shead"><button class="back" data-go="">← Volver</button><h2>Informe</h2>
+      <div class="row" id="per"><button data-d="1" aria-pressed="false">24 h</button><button data-d="7" aria-pressed="true">7 días</button><button data-d="14" aria-pressed="false">14 días</button></div>
+    </div>
+    <div id="rep" class="bento"><p class="card w4 mute" style="margin:0">Sin datos suficientes todavía.</p></div>
+    <div class="card" style="margin-top:12px">
+      <div class="row" style="justify-content:space-between"><div><h3>Recomendaciones del endocrino</h3><div class="mute">Claude analiza este informe como un endocrino y propone acciones.</div></div><button class="pri" id="askAdv">Ver recomendaciones</button></div>
+      <div id="advice" class="adv"></div>
+    </div>
+  </div>
+</section>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ARW = {DoubleUp:'⇈',SingleUp:'↑',FortyFiveUp:'↗',Flat:'→',FortyFiveDown:'↘',SingleDown:'↓',DoubleDown:'⇊'};
+const NSB = 'http://localhost:1337/api/v1/entries/sgv.json';
+const H = 3600e3, D = 24*H;
+let readings = [], meals = [], insulin = [];
+let db = null, assets = null, sample = null, desktop = null, live = false, lastSync = 0, lastFull = 0;
+let draft = null, itype = 'rapida', period = 7;
+
+const hm = t => new Date(t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+const dm = t => new Date(t).toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'});
+const localISO = t => { const d = new Date(t); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,16); };
+const col = v => v < 70 ? 'var(--low)' : v > 180 ? 'var(--high)' : 'var(--ok)';
+
+/* ---------- navegación ---------- */
+function route(){ const h = location.hash.slice(1); for(const s of document.querySelectorAll('.sheet')) s.classList.toggle('on', s.id === h); const open = !!document.querySelector('.sheet.on'); $('home').inert = open; document.querySelector('.dock').inert = open; if(h === 'informe') renderReport(); if(h === 'insulina') $('itime').value = localISO(Date.now()); }
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+function nav(g, src){
+  const cur = document.querySelector('.sheet.on');
+  const apply = () => { history.replaceState(null, '', g ? '#'+g : location.pathname + location.search); route(); };
+  if(RM.matches) return apply();
+  if(document.startViewTransition){
+    const from = g ? src : cur, toFn = () => g ? $(g) : document.querySelector(`.dock [data-go="${cur?.id}"]`);
+    if(from) from.style.viewTransitionName = 'shared';
+    const t = document.startViewTransition(() => { if(from) from.style.viewTransitionName = ''; apply(); const to = toFn(); if(to) to.style.viewTransitionName = 'shared'; });
+    t.finished.finally(() => { const to = toFn(); if(to) to.style.viewTransitionName = ''; });
+  } else {
+    if(g && src){ const r = src.getBoundingClientRect(); const sh = $(g); sh.style.setProperty('--ox', (r.left+r.width/2)+'px'); sh.style.setProperty('--oy', (r.top+r.height/2)+'px'); sh.classList.remove('anim'); apply(); void sh.offsetWidth; sh.classList.add('anim'); }
+    else apply();
+  }
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if(!b) return; nav(b.dataset.go, b); });
+addEventListener('keydown', e => { if(e.key === 'Escape' && document.querySelector('.sheet.on')) nav('', null); });
+addEventListener('hashchange', route);
+
+/* ---------- avisos de tendencia: reglas fijas, sin dosis ---------- */
+const RANK = {hypo54:5, hypo:4, toLow:3, hyper:2, toHigh:1};
+let al = null, notified = {}, hushed = null;
+/* mg/dL por minuto en los últimos 20 min (recta de mínimos cuadrados) */
+function trend(rs, now){
+  const last = rs[rs.length-1]; if(!last || now - last[0] > 10*60e3) return null;
+  const w = rs.filter(r => r[0] >= last[0] - 20*60e3), n = w.length;
+  if(n < 3 || last[0] - w[0][0] < 8*60e3) return {v:last[1], k:null};
+  const xs = w.map(r => (r[0]-last[0])/60000), mx = xs.reduce((a,b)=>a+b,0)/n, my = w.reduce((a,r)=>a+r[1],0)/n;
+  return {v:last[1], k: xs.reduce((a,x,i)=>a+(x-mx)*(w[i][1]-my),0)/xs.reduce((a,x)=>a+(x-mx)**2,0)};
+}
+function detect(rs, now){
+  const t = trend(rs, now); if(!t) return null;
+  const {v, k} = t, in30 = k == null ? v : v + k*30;
+  if(v < 54) return {kind:'hypo54', v, k};
+  if(v < 70) return {kind:'hypo', v, k};
+  if(k != null && k <= -0.5 && in30 < 70) return {kind:'toLow', v, k, min: Math.max(5, Math.round((v-70)/-k/5)*5)};
+  if(v > 250 && !(k <= -0.5)) return {kind:'hyper', v, k};
+  if(k != null && k >= 1 && v > 180 && in30 > 250) return {kind:'toHigh', v, k, min: Math.max(5, Math.round((250-v)/k/5)*5)};
+  return null;
+}
+function advise(a, now){
+  const ago = t => { const m = Math.round((now-t)/60000); return m < 60 ? `${m} min` : `${Math.floor(m/60)} h ${m%60} min`; };
+  const rap = insulin.filter(d => d.type === 'rapida' && d.t <= now && now-d.t < RAP_H*H).sort((x,y)=>y.t-x.t)[0], meal = meals.filter(m => m.t <= now && now-m.t < 3*H).sort((x,y)=>y.t-x.t)[0];
+  const ctx = [rap && `rápida, ${rap.u} U hace ${ago(rap.t)}`, meal && `comida, ${meal.total} g de hidratos hace ${ago(meal.t)}`].filter(Boolean).join(' · ');
+  const up = a.k >= 1;
+  const R = {
+    hypo54: ['#b91c1c', `Hipoglucemia grave: ${a.v} mg/dL`, ['Toma YA 15–20 g de azúcar rápido: 200 ml de zumo o refresco normal, o 4–5 pastillas de glucosa.', 'Avisa a alguien para que se quede contigo. No conduzcas ni hagas ejercicio.', 'Repite la medida a los 15 min, mejor con glucómetro. Si sigues por debajo de 70, toma otros 15 g.', 'Si no puedes tragar o te mareas mucho: glucagón y 112. No comas ni bebas si te estás durmiendo.']],
+    hypo: ['#b91c1c', `Hipoglucemia: ${a.v} mg/dL${up ? ', ya subiendo' : ''}`, up ? ['Si no has tomado azúcar, toma 15 g. Si ya lo has hecho, espera 15 min antes de tomar más, para no rebotar.', 'No conduzcas ni te pongas rápida hasta pasar de 70 y encontrarte bien.', 'Cuando pases de 70, come algo con hidratos lentos si falta para la próxima comida.'] : ['Toma 15 g de azúcar rápido: 150 ml de zumo o refresco normal, o 3–4 pastillas de glucosa.', 'Para el ejercicio, no conduzcas y no te pongas rápida.', 'Mide otra vez a los 15 min, mejor con glucómetro. Si sigues por debajo de 70, repite los 15 g.']],
+    toLow: ['#c2410c', `Vas hacia una hipo: ${a.v} y bajando`, [`A este ritmo llegas a 70 en unos ${a.min} min.`, 'Ten azúcar a mano y mide con glucómetro. Si confirma la bajada, toma 10–15 g de hidratos rápidos.', 'Para el ejercicio y no conduzcas hasta que se estabilice. No te pongas rápida ahora.', 'Vuelve a mirar en 15 min.']],
+    hyper: ['#92400e', `Glucosa muy alta: ${a.v} mg/dL`, ['Confirma con glucómetro y bebe agua. Evita más hidratos y el ejercicio intenso.', rap ? `Llevas rápida de hace ${ago(rap.t)} que puede seguir actuando: no acumules dosis.` : 'Si tienes pauta de corrección de tu médico, síguela. La app no calcula dosis.', 'Si llevas más de 2 h así, mide cetonas si tienes tiras.', 'Con vómitos, dolor de barriga, respiración rápida o cetonas altas: urgencias o 112.']],
+    toHigh: ['#92400e', `Subida rápida: ${a.v} y subiendo`, [`A este ritmo pasas de 250 en unos ${a.min} min.`, 'No tomes más hidratos por ahora y bebe agua. Si te encuentras bien, un paseo suave ayuda.', rap ? `Llevas rápida de hace ${ago(rap.t)} que puede seguir actuando: no acumules dosis.` : meal ? 'No consta rápida para esta comida: comprueba si te la pusiste y sigue la pauta de tu médico.' : 'Comprueba si te falta alguna dosis y sigue la pauta de tu médico.', 'Vuelve a mirar en 30 min.']]
+  };
+  const [color, title, steps] = R[a.kind]; return {color, title, steps, ctx};
+}
+function checkAlert(){
+  const now = Date.now(), last = readings[readings.length-1]; if(!last) return;
+  const stale = now - last[0] > 10*60e3, low = al && RANK[al.kind] >= 3;
+  /* si se corta la señal en plena bajada, el aviso no desaparece */
+  if(!(stale && low && now - last[0] < 60*60e3)) al = detect(readings, now);
+  const el = $('alert');
+  if(hushed && (!al || now > hushed.until || RANK[al.kind] > hushed.rank)) hushed = null;
+  if(!al || hushed){ el.hidden = true; return; }
+  const a = advise(al, now), sig = JSON.stringify([a, stale]);
+  if(el.dataset.sig !== sig){
+    el.dataset.sig = sig; el.style.setProperty('--ac', a.color);
+    el.innerHTML = `<h2>${esc(a.title)}</h2>${stale ? '<b>Sin lecturas nuevas: mide con glucómetro.</b>' : ''}<ul>${a.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${a.ctx ? `<div class="ctx">Último registro: ${esc(a.ctx)}</div>` : ''}<div class="ctx">Si cómo te sientes no cuadra con el sensor, mide con glucómetro.</div><button id="hush">Entendido</button>`;
+    $('hush').onclick = () => { hushed = {rank: RANK[al.kind], until: Date.now() + (RANK[al.kind] >= 3 ? 15 : 60)*60e3}; el.hidden = true; };
+  }
+  el.hidden = false;
+  /* Windows: al empezar o empeorar; si sigue, cada 15 min (baja) o 60 min (alta) */
+  const side = RANK[al.kind] >= 3 ? 'low' : 'high', n = notified[side];
+  if(desktop?.notification && (!n || RANK[al.kind] > n.rank || now - n.t > (side === 'low' ? 15 : 60)*60e3)){
+    notified[side] = {t: now, rank: RANK[al.kind]};
+    desktop.notification.show({body: `${a.title}. ${a.steps.slice(0,2).join(' ')}`.slice(0,300)}).catch(()=>{});
+  }
+}
+
+/* ---------- pantalla principal ---------- */
+function renderNow(){
+  checkAlert();
+  const last = readings[readings.length-1]; if(!last) return;
+  const [t,v,d] = last, min = Math.round((Date.now()-t)/60000);
+  $('val').textContent = v; $('arrow').textContent = min > 15 ? '' : ARW[d] || '';
+  $('chip').textContent = min > 15 ? `Dato de las ${hm(t)}, no actual` : v < 54 ? 'Muy baja' : v < 70 ? 'Baja' : v > 250 ? 'Muy alta' : v > 180 ? 'Alta' : 'En rango';
+  document.querySelector('.now').style.setProperty('--st', min > 15 ? '#475569' : v < 70 ? '#dc2626' : v > 180 ? '#d97706' : '#0f766e');
+  $('ago').textContent = (min <= 1 ? 'Ahora mismo' : min < 120 ? `Hace ${min} min` : `Hace ${Math.round(min/60)} h`) + ` · ${hm(t)}` + (min > 15 ? ' · Para el dato actual, mira LibreLink' : '');
+  const v24 = readings.filter(r => r[0] >= Date.now()-D).map(r => r[1]);
+  if(v24.length) $('todayTir').textContent = `En rango ${Math.round(100*v24.filter(x=>x>=70&&x<=180).length/v24.length)} % · media ${Math.round(v24.reduce((a,b)=>a+b,0)/v24.length)}`;
+}
+function renderChart(){
+  const svg = $('chart'), W = svg.clientWidth || 600, Hh = svg.clientHeight || 260, pl = 34, pr = 10, pt = 30, pb = 22;
+  const t1 = Date.now(), t0 = t1 - D, pts = readings.filter(r => r[0] >= t0);
+  const ymin = 40, ymax = Math.max(300, ...pts.map(p=>p[1]+10));
+  const X = t => pl + (t-t0)/(t1-t0)*(W-pl-pr), Y = v => pt + (1-(v-ymin)/(ymax-ymin))*(Hh-pt-pb);
+  let s = `<rect x="${pl}" y="${Y(180)}" width="${W-pl-pr}" height="${Y(70)-Y(180)}" fill="var(--band)" rx="6"/>`;
+  for(const g of [70,180,250]) s += `<line x1="${pl}" x2="${W-pr}" y1="${Y(g)}" y2="${Y(g)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(g)+4}" font-size="11" text-anchor="end" fill="var(--mute)">${g}</text>`;
+  /* insulina activa, de fondo: sombra azul = potencia de la rápida, sumando dosis; línea morada = horas de efecto de la lenta */
+  const base = Y(ymin), iob = []; for(let t = t0; t <= t1; t += 10*60e3) iob.push([t, activeIns('rapida', t).reduce((a,d) => a+d.u*rapPow((t-d.t)/60000), 0)]);
+  const top = Math.max(8, ...iob.map(p => p[1])), hI = (Hh-pt-pb)*.22;
+  if(iob.some(p => p[1] > 0)) s += `<polygon fill="var(--rap)" opacity=".2" points="${X(t0).toFixed(1)},${base} ${iob.map(p => X(p[0]).toFixed(1)+','+(base-p[1]/top*hI).toFixed(1)).join(' ')} ${X(iob[iob.length-1][0]).toFixed(1)},${base}"/>`;
+  for(const d of insulin) if(d.type === 'lenta' && d.t <= t1 && d.t+LEN_H*H > t0){ const a = X(Math.max(t0, d.t)), b = X(Math.min(t1, d.t+LEN_H*H)); s += `<rect x="${a.toFixed(1)}" y="${base}" width="${Math.max(0, b-a).toFixed(1)}" height="3" rx="1.5" fill="var(--len)" opacity=".55"/>`; }
+  const step = W < 500 ? 6 : 3, h0 = new Date(t0); h0.setMinutes(0,0,0);
+  for(let t = h0.getTime()+H; t < t1; t += H) if(new Date(t).getHours() % step === 0) s += `<text x="${X(t)}" y="${Hh-6}" font-size="11" text-anchor="middle" fill="var(--mute)">${hm(t)}</text>`;
+  if(pts.length > 1) s += `<polyline fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linejoin="round" points="${pts.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')}"/>`;
+  for(const p of pts) if(p[1]<70||p[1]>180) s += `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="2.6" fill="${col(p[1])}"/>`;
+  for(const m of meals) if(m.t >= t0) s += `<circle cx="${X(m.t)}" cy="${Y(ymin)}" r="7" fill="var(--meal)"/><text x="${X(m.t)}" y="${Y(ymin)-11}" font-size="11" text-anchor="middle" fill="var(--meal)" font-weight="600">${esc(m.total)}g</text>`;
+  for(const d of insulin) if(d.t >= t0){ const x = X(d.t), y = 12, c = d.type==='lenta' ? 'var(--len)' : 'var(--rap)'; s += `<path d="M${x-7},${y-6} L${x+7},${y-6} L${x},${y+6} Z" fill="${c}"/><text x="${x+10}" y="${y+4}" font-size="11" fill="${c}" font-weight="600">${esc(d.u)}U</text>`; }
+  if(!pts.length) s += `<text x="${W/2}" y="${Hh/2}" text-anchor="middle" fill="var(--mute)">Sin lecturas todavía</text>`;
+  svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`); svg.innerHTML = s;
+}
+new ResizeObserver(renderChart).observe($('chart'));
+
+/* ---------- insulina activa: solo informa, no calcula dosis ---------- */
+const RAP_H = 5, RAP_P = 120, LEN_H = 24;
+let insState = 'load';
+function rapLeft(min){
+  const td = RAP_H*60, tp = RAP_P; if(min <= 0) return 1; if(min >= td) return 0;
+  const tau = tp*(1-tp/td)/(1-2*tp/td), a = 2*tau/td, S = 1/(1-a+(1+a)*Math.exp(-td/tau));
+  return Math.min(1, Math.max(0, 1 - S*(1-a)*((min*min/(tau*td*(1-a)) - min/tau - 1)*Math.exp(-min/tau) + 1)));
+}
+/* potencia del efecto en cada momento: 1 = en el pico. Es la pendiente de rapLeft */
+const rapRaw = m => { const td = RAP_H*60, tau = RAP_P*(1-RAP_P/td)/(1-2*RAP_P/td); return m <= 0 || m >= td ? 0 : m*(1-m/td)*Math.exp(-m/tau); };
+const rapPow = m => rapRaw(m)/rapRaw(RAP_P);
+const lenLeft = min => Math.min(1, Math.max(0, 1 - min/(LEN_H*60)));
+function activeIns(type, now){
+  const h = type === 'lenta' ? LEN_H : RAP_H, f = type === 'lenta' ? lenLeft : rapLeft;
+  return insulin.filter(d => d.type === type && +d.u > 0 && d.t <= now && now - d.t < h*H).sort((a,b) => b.t-a.t)
+    .map(d => ({t:d.t, u:+d.u, left:+d.u*f((now-d.t)/60000), end:d.t+h*H, rest:d.t+h*H-now, pct:100*(d.t+h*H-now)/(h*H)}));
+}
+function renderIob(){
+  const now = Date.now(), n1 = x => (Math.round(x*10)/10).toLocaleString('es-ES');
+  const dur = ms => { const m = Math.max(1, Math.round(ms/60000)); return m < 60 ? `${m} min` : `${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')} min`; };
+  const when = t => (new Date(t).toDateString() === new Date(now).toDateString() ? '' : t > now ? 'mañana ' : 'ayer ') + hm(t);
+  const phase = t => { const m = (now-t)/60000; const p = rapPow(m), pk = 'máximo hacia las ' + hm(t+RAP_P*60e3); return p >= .9 ? 'en su efecto máximo' : m > RAP_P ? 'efecto bajando' : (m < 20 ? 'empezando a actuar, ' : 'efecto subiendo, ') + pk; };
+  for(const [type, id, name, h] of [['rapida','iobR','Rápida',RAP_H],['lenta','iobL','Lenta',LEN_H]]){
+    const el = $(id), head = `<div class="mute"><b>${name}</b></div>`;
+    if(insState !== 'ok'){ el.innerHTML = head + `<p class="mute">${insState === 'load' ? 'Cargando dosis…' : 'No se pudieron leer las dosis: no sé cuánta insulina llevas activa.'}</p>`; continue; }
+    const act = activeIns(type, now);
+    if(!act.length){
+      const last = insulin.filter(d => d.type === type && d.t <= now).sort((a,b) => b.t-a.t)[0];
+      el.innerHTML = head + `<p class="mute">Ninguna dosis registrada en las últimas ${h} h.${last ? ` Última: ${esc(last.u)} U, ${esc(dm(last.t))} ${esc(hm(last.t))}.` : ''}</p>`; continue;
+    }
+    const sum = act.reduce((a,d) => a+d.left, 0), end = Math.max(...act.map(d => d.end));
+    el.innerHTML = head + `<div><span class="big">≈ ${n1(sum)}</span> U ${type === 'lenta' ? 'por actuar' : 'activas'}</div><div class="iend">Fin del efecto: ${esc(when(end))} · quedan ${dur(end-now)}</div>`
+      + act.map(d => `<div class="idose"><div><b>${esc(n1(d.u))} U</b> · ${esc(when(d.t))}${type === 'rapida' ? ' · ' + phase(d.t) : ''}</div><div class="ibar"><i style="width:${d.pct.toFixed(1)}%"></i></div><div class="mute">quedan ≈ ${n1(d.left)} U · ${dur(d.rest)}</div></div>`).join('');
+  }
+}
+renderIob();
+
+/* ---------- insulina ---------- */
+$('tRap').onclick = () => { itype = 'rapida'; $('tRap').setAttribute('aria-pressed','true'); $('tLen').setAttribute('aria-pressed','false'); };
+$('tLen').onclick = () => { itype = 'lenta'; $('tLen').setAttribute('aria-pressed','true'); $('tRap').setAttribute('aria-pressed','false'); };
+function renderIns(){
+  const t0 = new Date(); t0.setHours(0,0,0,0);
+  const today = insulin.filter(d => d.t >= t0.getTime()), sum = k => today.filter(d => d.type===k).reduce((a,d)=>a+(+d.u||0),0);
+  $('itot').innerHTML = `<span class="mute">Rápida <b style="color:var(--rap);font-size:18px">${esc(sum('rapida'))} U</b></span><span class="mute">Lenta <b style="color:var(--len);font-size:18px">${esc(sum('lenta'))} U</b></span>`;
+  const list = insulin.filter(d => d.t >= Date.now()-2*D).sort((a,b)=>b.t-a.t);
+  $('ilist').innerHTML = list.length ? list.map(d => `<div class="li"><span><b style="color:${d.type==='lenta'?'var(--len)':'var(--rap)'}">${esc(d.u)} U</b> ${d.type==='lenta'?'lenta':'rápida'} · <span class="mute">${esc(dm(d.t))}, ${esc(hm(d.t))}</span></span><button class="del" data-iid="${esc(d.id)}">Borrar</button></div>`).join('') : '<div class="mute" style="padding-top:8px">Sin dosis en las últimas 48 h.</div>';
+}
+$('saveIns').onclick = async () => {
+  const u = +$('iunits').value;
+  if(!(u > 0)) return $('imsg').textContent = 'Escribe las unidades.';
+  if(u > 100) return $('imsg').textContent = 'Revisa las unidades: más de 100 U parece un error.';
+  if(!db) return $('imsg').textContent = 'No se puede guardar en esta vista.';
+  const t = new Date($('itime').value).getTime() || Date.now(), b = $('saveIns'); b.disabled = true;
+  try { await db.doc('insulin/i'+t).set({t, u, type: itype, saved: Date.now()}); $('iunits').value = ''; $('itime').value = localISO(Date.now()); $('imsg').textContent = 'Dosis guardada.'; }
+  catch(err){ $('imsg').textContent = 'No se pudo guardar: ' + (err?.message||''); }
+  b.disabled = false;
+};
+$('ilist').onclick = async e => { const b = e.target.closest('[data-iid]'); if(!b) return; if(b.dataset.sure !== '1'){ b.dataset.sure = '1'; b.textContent = 'Pulsa otra vez'; return; } try { await db.doc('insulin/'+b.dataset.iid).delete(); } catch { b.textContent = 'No se pudo'; } };
+
+/* ---------- comidas ---------- */
+function mealResponse(t){
+  const win = readings.filter(r => r[0] >= t-20*60e3 && r[0] <= t+4*H);
+  const before = win.filter(r => r[0] <= t+5*60e3).pop(), after = win.filter(r => r[0] > t);
+  if(!before || !after.length) return null;
+  let peak = after[0]; for(const r of after) if(r[0] <= t+3*H && r[1] > peak[1]) peak = r;
+  let back = null; if(peak[1] > 180){ const b = after.find(r => r[0] > peak[0] && r[1] <= 180); if(b) back = Math.round((b[0]-t)/60000); }
+  return {start: before[1], peak: peak[1], rise: peak[1]-before[1], tpeak: Math.round((peak[0]-t)/60000), back, done: Date.now()-t > 3*H};
+}
+function renderMeals(){
+  const list = meals.filter(m => m.t >= Date.now()-14*D).sort((a,b)=>b.t-a.t);
+  $('mempty').style.display = list.length ? 'none' : '';
+  $('mlist').innerHTML = list.map(m => {
+    const r = m.resp || mealResponse(m.t);
+    const rtxt = r ? `${r.start} → <b>${r.peak}</b> mg/dL (${r.rise>=0?'+':''}${r.rise}) · pico a los ${r.tpeak} min${r.back!=null?` · <180 a los ${r.back} min`:''}${r.done?'':' · en curso'}` : '<span class="mute">Sin lecturas suficientes alrededor</span>';
+    const near = insulin.filter(d => d.type==='rapida' && Math.abs(d.t-m.t) <= 45*60e3).reduce((a,d)=>a+(+d.u||0),0);
+    const img = '';
+    return `<div class="card meal">${img}<div><h3>${esc(m.total)} g HC · ${esc((m.total/10).toFixed(1))} rac.</h3><div class="mute">${esc(dm(m.t))}, ${esc(hm(m.t))}</div><div style="font-size:14px">${(m.items||[]).map(i => esc(i.nombre)).join(', ')}</div>${near?`<div style="font-size:14px;color:var(--rap)">Rápida cerca: ${esc(near)} U</div>`:''}<div class="resp">${rtxt}</div><button class="del" data-id="${esc(m.id)}">Borrar</button></div></div>`;
+  }).join('');
+}
+$('mlist').onclick = async e => { const b = e.target.closest('.del'); if(!b) return; if(b.dataset.sure !== '1'){ b.dataset.sure = '1'; b.textContent = 'Pulsa otra vez'; return; } try { await db.doc('meals/'+b.dataset.id).delete(); } catch { b.textContent = 'No se pudo'; } };
+function openDraft(withPhoto){
+  draft = {items:[], blob:null}; $('draft').style.display = 'block'; $('prev').style.display = withPhoto ? '' : 'none';
+  $('mtime').value = localISO(Date.now()); $('dstatus').textContent = ''; $('dnote').textContent = '';
+  if(!withPhoto) draft.items.push({nombre:'', hc:0});
+  drawItems();
+}
+function drawItems(){ $('items').innerHTML = draft.items.map((it,i) => `<div class="it"><input aria-label="Alimento" data-i="${i}" data-k="nombre" value="${esc(it.nombre)}" placeholder="Alimento"><input aria-label="Gramos de hidratos" data-i="${i}" data-k="hc" type="number" inputmode="decimal" min="0" value="${esc(it.hc)}"><button aria-label="Quitar" data-x="${i}">✕</button></div>`).join(''); sumDraft(); }
+function sumDraft(){ const t = Math.round(draft.items.reduce((a,i)=>a+(+i.hc||0),0)); $('tot').textContent = t+' g HC'; $('rac').textContent = '= '+(t/10).toFixed(1)+' raciones'; }
+$('items').oninput = e => { const el = e.target; if(!el.dataset.k) return; draft.items[+el.dataset.i][el.dataset.k] = el.dataset.k==='hc' ? +el.value : el.value; sumDraft(); };
+$('items').onclick = e => { const b = e.target.closest('[data-x]'); if(!b) return; draft.items.splice(+b.dataset.x,1); drawItems(); };
+$('addItem').onclick = () => { draft.items.push({nombre:'',hc:0}); drawItems(); };
+$('cancelMeal').onclick = () => { draft = null; $('draft').style.display = 'none'; };
+$('addManual').onclick = () => openDraft(false);
+$('addBtn').onclick = () => $('photo').click();
+async function shrink(file, max=1024){ const img = await createImageBitmap(file), k = Math.min(1, max/Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width*k); c.height = Math.round(img.height*k); c.getContext('2d').drawImage(img,0,0,c.width,c.height); return new Promise(r => c.toBlob(r,'image/jpeg',0.82)); }
+$('photo').onchange = async () => {
+  const f = $('photo').files[0]; $('photo').value = ''; if(!f) return;
+  openDraft(true);
+  try { draft.blob = await shrink(f); } catch { draft.blob = f; }
+  $('prev').src = URL.createObjectURL(draft.blob);
+  if(!sample){ $('dstatus').textContent = 'Cálculo automático no disponible aquí: escribe los hidratos a mano.'; draft.items.push({nombre:'',hc:0}); return drawItems(); }
+  $('dstatus').textContent = 'Calculando hidratos…';
+  try {
+    if(!(await sample.limits()).images) throw {};
+    const res = await sample.json(`Eres un dietista experto en recuento de hidratos de carbono (España, 1 ración = 10 g de HC).
+Mira la foto y estima, para cada alimento visible, el peso aproximado y los gramos de hidratos de carbono, teniendo en cuenta el tamaño del plato y los cubiertos.
+Responde SOLO con JSON: {"items":[{"nombre":"texto corto con peso aprox., p. ej. 'Arroz blanco (~150 g)'","hc":numero}],"confianza":"alta|media|baja","nota":"una frase sobre lo que más incertidumbre añade"}`, {images:[draft.blob], modelTier:'default'});
+    draft.items = (res.items||[]).map(i => ({nombre:String(i.nombre||''), hc:Math.round(+i.hc||0)}));
+    if(!draft.items.length) draft.items.push({nombre:'',hc:0});
+    $('dstatus').textContent = `Estimación de Claude · confianza ${res.confianza||'media'}. Corrige lo que haga falta.`; $('dnote').textContent = res.nota || ''; drawItems();
+  } catch(err) {
+    $('dstatus').textContent = err?.code==='rate_limited' ? 'Límite de consultas alcanzado: escribe los hidratos a mano o prueba en un rato.' : 'No se pudo calcular: escribe los hidratos a mano.';
+    draft.items.push({nombre:'',hc:0}); drawItems();
+  }
+};
+$('saveMeal').onclick = async () => {
+  if(!draft || !db) return $('dstatus').textContent = 'No se puede guardar en esta vista.';
+  const btn = $('saveMeal'); btn.disabled = true; btn.textContent = 'Guardando…';
+  try {
+    const t = new Date($('mtime').value).getTime() || Date.now(); let photo = null;
+    if(draft.blob && assets){ try { photo = (await assets.upload(draft.blob)).id; } catch {} }
+    const items = draft.items.filter(i => i.nombre || i.hc).map(i => ({nombre:i.nombre, hc:+i.hc||0}));
+    await db.doc('meals/m'+t).set({t, items, total: Math.round(items.reduce((a,i)=>a+i.hc,0)), photo, saved: Date.now()});
+    draft = null; $('draft').style.display = 'none';
+  } catch(err){ $('dstatus').textContent = 'No se pudo guardar: ' + (err?.message||''); }
+  btn.disabled = false; btn.textContent = 'Guardar comida';
+};
+
+/* ---------- informe ---------- */
+function events(rs, test, minMin=15){
+  const ev = []; let cur = null;
+  for(const r of rs){
+    if(test(r[1])){ if(cur && r[0]-cur.end <= 30*60e3){ cur.end = r[0]; cur.ext = Math.min(cur.ext, r[1]); cur.extHi = Math.max(cur.extHi, r[1]); } else { cur && ev.push(cur); cur = {start:r[0], end:r[0], ext:r[1], extHi:r[1]}; } }
+    else if(cur){ ev.push(cur); cur = null; }
+  }
+  cur && ev.push(cur);
+  return ev.map(e => ({...e, min: Math.round((e.end-e.start)/60000)+5})).filter(e => e.min >= minMin);
+}
+const pctl = (a,p) => { if(!a.length) return null; const s = [...a].sort((x,y)=>x-y), i = (s.length-1)*p, lo = Math.floor(i); return s[lo] + (s[Math.ceil(i)]-s[lo])*(i-lo); };
+function stats(days){
+  const t0 = Date.now() - days*D, rs = readings.filter(r => r[0] >= t0), v = rs.map(r => r[1]), n = v.length;
+  if(n < 12) return null;
+  const mean = v.reduce((a,b)=>a+b,0)/n, sd = Math.sqrt(v.reduce((a,b)=>a+(b-mean)**2,0)/n), p = f => 100*v.filter(f).length/n;
+  const span = (rs[n-1][0]-rs[0][0])/60000, interval = span/(n-1) || 5, cover = Math.min(100, 100*n*Math.min(interval,15)/(days*1440));
+  const hypo = events(rs, x => x < 70), hypo54 = events(rs, x => x < 54), hyper = events(rs, x => x > 250);
+  const noct = hypo.filter(e => new Date(e.start).getHours() < 6);
+  const hours = Array.from({length:24}, (_,h) => { const a = rs.filter(r => new Date(r[0]).getHours() === h).map(r => r[1]); return {h, p10:pctl(a,.1), p25:pctl(a,.25), p50:pctl(a,.5), p75:pctl(a,.75), p90:pctl(a,.9)}; });
+  const dayKeys = []; for(let i = Math.min(days,14)-1; i >= 0; i--){ const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-i); dayKeys.push(d.getTime()); }
+  const perDay = dayKeys.map(k => { const a = rs.filter(r => r[0] >= k && r[0] < k+D).map(r => r[1]); const m = meals.filter(x => x.t >= k && x.t < k+D), ins = insulin.filter(x => x.t >= k && x.t < k+D);
+    return {k, n:a.length, tir: a.length ? 100*a.filter(x=>x>=70&&x<=180).length/a.length : null, mean: a.length ? a.reduce((x,y)=>x+y,0)/a.length : null, hipos: events(rs.filter(r => r[0] >= k && r[0] < k+D), x => x < 70).length, hc: m.reduce((s,x)=>s+(+x.total||0),0), rap: ins.filter(x=>x.type==='rapida').reduce((s,x)=>s+(+x.u||0),0), len: ins.filter(x=>x.type==='lenta').reduce((s,x)=>s+(+x.u||0),0)}; });
+  const mealR = meals.filter(m => m.t >= t0).map(m => ({m, r: m.resp || mealResponse(m.t)})).filter(x => x.r);
+  const daysData = perDay.filter(d => d.n);
+  const avg = k => daysData.length ? daysData.reduce((s,d)=>s+d[k],0)/daysData.length : 0;
+  return {days, n, mean, sd, cv: 100*sd/mean, gmi: 3.31+0.02392*mean, min: Math.min(...v), max: Math.max(...v), cover,
+    vlow: p(x=>x<54), low: p(x=>x>=54&&x<70), tir: p(x=>x>=70&&x<=180), high: p(x=>x>180&&x<=250), vhigh: p(x=>x>250), tight: p(x=>x>=70&&x<=140),
+    hypo, hypo54, hyper, noct, hours, perDay, mealR, hcDia: avg('hc'), rapDia: avg('rap'), lenDia: avg('len')};
+}
+function renderReport(){
+  const s = stats(period);
+  for(const b of $('per').children) b.setAttribute('aria-pressed', +b.dataset.d === period);
+  if(!s){ $('rep').innerHTML = '<p class="card w4 mute" style="margin:0">Sin datos suficientes en este periodo.</p>'; return; }
+  const f0 = x => Math.round(x), f1 = x => (Math.round(x*10)/10).toLocaleString('es-ES');
+  const hypMin = s.hypo.reduce((a,e)=>a+e.min,0), hypAvg = s.hypo.length ? hypMin/s.hypo.length : 0, hypMax = s.hypo.reduce((a,e)=>Math.max(a,e.min),0);
+  const k = (l, v, tg, c='') => `<div class="card kpi"><div class="mute">${l}</div><div class="big" style="${c?`color:${c}`:''}">${v}</div><div class="tg">${tg}</div></div>`;
+  const ok = (val, good) => good ? 'var(--ok)' : 'var(--high)';
+  const h = `<div class="card hero w2 h2"><div class="row" style="justify-content:space-between"><h3>Tiempo en rango</h3><span class="mute">${esc(s.n)} lecturas · ${f0(s.cover)} % del periodo</span></div><div><span class="huge">${f0(s.tir)} %</span></div><div><div class="tirbar"><i style="width:${s.vlow}%;background:var(--vl)"></i><i style="width:${s.low}%;background:var(--low)"></i><i style="width:${s.tir}%;background:var(--ok)"></i><i style="width:${s.high}%;background:var(--high)"></i><i style="width:${s.vhigh}%;background:var(--vh)"></i></div><div class="tirleg"><span>&lt;54<b style="color:var(--vl)">${f1(s.vlow)} %</b><span class="tg mute">obj. &lt;1 %</span></span><span>54–69<b style="color:var(--low)">${f1(s.low)} %</b><span class="tg mute">obj. &lt;4 %</span></span><span>70–180<b style="color:var(--ok)">${f1(s.tir)} %</b><span class="tg mute">obj. &gt;70 %</span></span><span>181–250<b style="color:var(--high)">${f1(s.high)} %</b><span class="tg mute">obj. &lt;25 %</span></span><span>&gt;250<b style="color:var(--vh)">${f1(s.vhigh)} %</b><span class="tg mute">obj. &lt;5 %</span></span></div></div></div>
+  ${k('Glucosa media', f0(s.mean)+' <span class="mute">mg/dL</span>', 'objetivo orientativo &lt;154')}
+  ${k('GMI (HbA1c estimada)', f1(s.gmi)+' %', 'objetivo habitual &lt;7 %', ok(s.gmi, s.gmi < 7))}
+  ${k('Variabilidad (CV)', f1(s.cv)+' %', 'estable si ≤36 %', ok(s.cv, s.cv <= 36))}
+  ${k('Hipoglucemias', s.hypo.length, `episodios &lt;70 de ≥15 min · ${s.hypo54.length} bajo 54`, s.hypo.length ? 'var(--low)' : 'var(--ok)')}
+  <div class="card w3 h2"><h3>Perfil por horas</h3><div class="mute">Mediana (línea), 25–75 % (banda oscura) y 10–90 % (banda clara) de todos los días del periodo</div><svg id="agp" role="img" aria-label="Perfil de glucosa por horas del día"></svg></div>
+  ${k('Duración de hipos', f0(hypAvg)+' <span class="mute">min</span>', `media · total ${f0(hypMin)} min · la más larga ${f0(hypMax)} min`)}
+  ${k('Hipos nocturnas', s.noct.length, 'entre 00:00 y 06:00', s.noct.length ? 'var(--low)' : 'var(--ok)')}
+  ${k('Hiperglucemias', s.hyper.length, 'episodios &gt;250 de ≥15 min', s.hyper.length ? 'var(--high)' : 'var(--ok)')}
+  ${k('Tiempo 70–140', f0(s.tight)+' %', 'rango estrecho (TITR)')}
+  ${k('Desviación estándar', f0(s.sd)+' <span class="mute">mg/dL</span>', `mín ${s.min} · máx ${s.max}`)}
+  ${k('Hidratos / día', f0(s.hcDia)+' g', `${f1(s.hcDia/10)} raciones registradas`)}
+  <div class="card w3 h2"><h3>Día a día</h3><div class="days"><table><thead><tr><th>Día</th><th>En rango</th><th>Media</th><th>Hipos</th><th>HC</th><th>Rápida</th><th>Lenta</th></tr></thead><tbody>${s.perDay.slice().reverse().map(d => `<tr><td>${esc(dm(d.k))}</td><td>${d.tir==null?'–':f0(d.tir)+' %'}</td><td>${d.mean==null?'–':f0(d.mean)}</td><td>${d.n?d.hipos:'–'}</td><td>${d.hc?f0(d.hc)+' g':'–'}</td><td>${d.rap?f1(d.rap)+' U':'–'}</td><td>${d.len?f1(d.len)+' U':'–'}</td></tr>`).join('')}</tbody></table></div></div>
+  ${k('Insulina rápida / día', f1(s.rapDia)+' U', 'media de los días con datos', 'var(--rap)')}
+  ${k('Insulina lenta / día', f1(s.lenDia)+' U', 'media de los días con datos', 'var(--len)')}
+  <div class="card w2"><h3>Hipoglucemias</h3>${s.hypo.length ? `<div class="scroll"><table><thead><tr><th>Cuándo</th><th>Duración</th><th>Mínimo</th></tr></thead><tbody>${s.hypo.slice(-10).reverse().map(e => `<tr><td>${esc(dm(e.start))} ${esc(hm(e.start))}</td><td>${e.min} min</td><td style="color:var(--low)">${e.ext}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mute">Ningún episodio en este periodo.</p>'}</div>
+  <div class="card w2"><h3>Comidas que más te suben</h3>${s.mealR.length ? `<div class="scroll"><table><thead><tr><th>Comida</th><th>HC</th><th>Subida</th><th>Pico</th></tr></thead><tbody>${[...s.mealR].sort((a,b)=>b.r.rise-a.r.rise).slice(0,6).map(({m,r}) => `<tr><td>${esc((m.items||[]).map(i=>i.nombre).join(', ').slice(0,40) || dm(m.t))}</td><td>${esc(m.total)} g</td><td style="color:var(--meal)">+${r.rise}</td><td>${r.tpeak} min</td></tr>`).join('')}</tbody></table></div>` : '<p class="mute">Registra comidas para ver cómo te afectan.</p>'}</div>`;
+  $('rep').innerHTML = h;
+  drawAgp(s.hours);
+}
+function drawAgp(hours){
+  const svg = $('agp'); if(!svg) return; const W = svg.clientWidth || 600, Hh = 260, pl = 34, pr = 10, pt = 10, pb = 22;
+  const X = h => pl + h/23*(W-pl-pr), Y = v => pt + (1-(v-40)/(300-40))*(Hh-pt-pb), ok = hours.filter(x => x.p50 != null);
+  const area = (a,b) => ok.map(x => `${X(x.h)},${Y(Math.min(300,x[a]))}`).join(' ') + ' ' + ok.slice().reverse().map(x => `${X(x.h)},${Y(Math.min(300,x[b]))}`).join(' ');
+  let s = `<rect x="${pl}" y="${Y(180)}" width="${W-pl-pr}" height="${Y(70)-Y(180)}" fill="var(--band)" rx="6"/>`;
+  for(const g of [70,180,250]) s += `<line x1="${pl}" x2="${W-pr}" y1="${Y(g)}" y2="${Y(g)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(g)+4}" font-size="11" text-anchor="end" fill="var(--mute)">${g}</text>`;
+  for(let h = 0; h < 24; h += W < 500 ? 6 : 3) s += `<text x="${X(h)}" y="${Hh-6}" font-size="11" text-anchor="middle" fill="var(--mute)">${String(h).padStart(2,'0')}:00</text>`;
+  if(ok.length > 1){ s += `<polygon points="${area('p10','p90')}" fill="rgba(15,118,110,.15)"/><polygon points="${area('p25','p75')}" fill="rgba(15,118,110,.32)"/><polyline fill="none" stroke="var(--teal)" stroke-width="2.5" points="${ok.map(x => `${X(x.h)},${Y(x.p50)}`).join(' ')}"/>`; }
+  svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`); svg.innerHTML = s;
+}
+$('per').onclick = e => { const b = e.target.closest('button'); if(!b) return; period = +b.dataset.d; renderReport(); $('advice').style.display = 'none'; };
+
+$('askAdv').onclick = async () => {
+  const s = stats(period), out = $('advice');
+  out.style.display = 'block';
+  if(!s) return out.innerHTML = '<p class="mute">Faltan datos para analizar este periodo.</p>';
+  if(!sample) return out.innerHTML = '<p class="mute">El análisis con Claude no está disponible en esta vista.</p>';
+  const b = $('askAdv'); b.disabled = true; b.textContent = 'Analizando…'; out.innerHTML = '<p class="mute">Claude está revisando tus datos…</p>';
+  const r1 = x => Math.round(x*10)/10;
+  const data = {periodo_dias: s.days, lecturas: s.n, cobertura_pct: r1(s.cover), media: r1(s.mean), sd: r1(s.sd), cv_pct: r1(s.cv), gmi_pct: r1(s.gmi), min: s.min, max: s.max,
+    tiempo_pct: {muy_bajo_menor54: r1(s.vlow), bajo_54_69: r1(s.low), rango_70_180: r1(s.tir), alto_181_250: r1(s.high), muy_alto_mayor250: r1(s.vhigh), rango_estrecho_70_140: r1(s.tight)},
+    hipos: s.hypo.map(e => ({inicio: new Date(e.start).toLocaleString('es-ES'), min: e.min, minimo: e.ext})), hipos_nocturnas: s.noct.length, hiperglucemias_250: s.hyper.map(e => ({inicio: new Date(e.start).toLocaleString('es-ES'), min: e.min, maximo: e.extHi})),
+    perfil_por_hora_mediana_p10_p90: s.hours.filter(x=>x.p50!=null).map(x => [x.h, Math.round(x.p50), Math.round(x.p10), Math.round(x.p90)]),
+    dias: s.perDay.filter(d=>d.n).map(d => ({dia: new Date(d.k).toLocaleDateString('es-ES'), tir: Math.round(d.tir), media: Math.round(d.mean), hipos: d.hipos, hc_g: d.hc, rapida_u: d.rap, lenta_u: d.len})),
+    comidas: s.mealR.map(({m,r}) => ({hora: new Date(m.t).toLocaleString('es-ES'), hc_g: m.total, alimentos: (m.items||[]).map(i=>i.nombre).join(', '), inicio: r.start, pico: r.peak, subida: r.rise, min_al_pico: r.tpeak, min_vuelta_bajo_180: r.back, rapida_cerca_u: insulin.filter(d => d.type==='rapida' && Math.abs(d.t-m.t) <= 45*60e3).reduce((a,d)=>a+(+d.u||0),0)})),
+    insulina: insulin.filter(d => d.t >= Date.now()-s.days*D).map(d => ({hora: new Date(d.t).toLocaleString('es-ES'), u: d.u, tipo: d.type}))};
+  try {
+    const res = await null;
+    const L = a => (a||[]).map(x => `<li>${x}</li>`).join('');
+    out.innerHTML = `<p>${esc(res.resumen)}</p>
+      ${res.problemas?.length ? `<h3>Problemas detectados</h3><ul>${L(res.problemas.map(p => `<span class="pri-${String(p.prioridad||'m')[0]}">${esc(p.prioridad)}</span> · <b>${esc(p.titulo)}</b>: ${esc(p.detalle)}`))}</ul>` : ''}
+      ${res.acciones?.length ? `<h3>Acciones recomendadas</h3><ul>${L(res.acciones.map(a => `<b>${esc(a.accion)}</b> <span class="mute">— ${esc(a.porque)}</span>`))}</ul>` : ''}
+      ${res.puntos_fuertes?.length ? `<h3>Lo que va bien</h3><ul>${L(res.puntos_fuertes.map(esc))}</ul>` : ''}
+      ${res.consultar_con_medico?.length ? `<h3>Para hablar con tu endocrino</h3><ul>${L(res.consultar_con_medico.map(esc))}</ul>` : ''}
+      <p class="mute">Confianza del análisis: ${esc(res.confianza||'media')}. Es una orientación generada por IA a partir de tus registros: no sustituye a tu equipo médico ni sirve para cambiar dosis por tu cuenta.</p>`;
+  } catch(err){ out.innerHTML = `<p class="mute">${err?.code==='rate_limited' ? 'Límite de consultas alcanzado: prueba en un rato.' : err?.code==='not_granted' ? 'Sin permiso para preguntar a Claude.' : 'No se pudo generar el análisis. Prueba otra vez.'}</p>`; }
+  b.disabled = false; b.textContent = 'Ver recomendaciones';
+};
+
+/* ---------- datos ---------- */
+function renderAll(){ renderNow(); renderChart(); renderIns(); renderMeals(); if(location.hash === '#informe') renderReport(); }
+function merge(arr){ const m = new Map(readings.map(r => [r[0], r])); for(const e of arr) if(typeof e.sgv === 'number') m.set(e.date, [e.date, e.sgv, e.direction||'']); readings = [...m.values()].filter(r => r[0] >= Date.now()-14*D).sort((a,b)=>a[0]-b[0]); }
+/* -g: sin él curl interpreta los corchetes de find[date] como un rango y falla */
+async function ask(q){
+  const o = await desktop.childProcess.exec(`curl.exe -g -s -m 20 "${NSB}?${q}"`, {timeout:30000});
+  if(o.code !== 0) throw {why: o.code === 7 ? 'no responde en el puerto 1337' : o.code === 28 ? 'tarda demasiado' : `error ${o.code}`};
+  let t = o.stdout; if(o.truncated) t = t.slice(0, t.lastIndexOf('},') + 1) + ']';
+  try { const j = JSON.parse(t); if(Array.isArray(j)) return j; } catch {}
+  throw {why: 'respuesta no válida'};
+}
+let history14 = false;
+async function pull(){
+  try {
+    merge(await ask('count=60'));
+    if(Date.now() - lastFull > 30*60e3){
+      for(let i = 0, now = Date.now(); i < (history14 ? 1 : 14); i++) merge(await ask(`find[date][$gte]=${now-(i+1)*D}&find[date][$lte]=${now-i*D}&count=1500`));
+      history14 = true; lastFull = Date.now();
+    }
+    live = true; $('conn').textContent = age() > STALE ? 'Nightscout responde, pero sin lecturas nuevas' : 'En directo desde Nightscout del PC';
+    renderAll(); sync(); fixResponses(); return true;
+  } catch(e) { $('conn').textContent = `No llego a Nightscout (${e?.why || e?.message || 'sin detalle'})`; return false; }
+}
+/* ---------- revisar y reconectar (solo en la app del PC) ---------- */
+const STALE = 15*60e3, DK = 'set "PATH=%PATH%;C:\\Program Files\\Docker\\Docker\\resources\\bin" && docker ';
+let fixing = false, fails = 0, lastFix = 0;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const say = t => { $('conn').textContent = t; };
+const age = () => readings.length ? Date.now() - readings[readings.length-1][0] : Infinity;
+const run = async (cmd, timeout = 20000) => { try { const o = await desktop.childProcess.exec(cmd, {timeout}); return {ok: o.code === 0, out: o.stdout || ''}; } catch { return {ok: false, out: ''}; } };
+async function repair(){
+  if(fixing) return; fixing = true; lastFix = Date.now();
+  const b = $('fix'); b.disabled = true; b.textContent = 'Revisando…';
+  let msg = '';
+  try {
+    say('Comprobando Nightscout…');
+    lastFull = 0; let up = await pull();
+    if(up && age() <= STALE){ msg = `Todo bien: última lectura hace ${Math.max(0, Math.round(age()/60000))} min`; return; }
+    say('Comprobando Docker…');
+    let dk = (await run(DK + 'info')).ok;
+    if(!dk){
+      say('Docker está parado: abriéndolo (puede tardar 1–3 min)…');
+      await run(`powershell -NoProfile -Command "Start-Process 'C:\\Program Files\\Docker\\Docker\\Docker Desktop.exe'"`);
+      for(let i = 0; i < 18 && !dk; i++){ await wait(10000); dk = (await run(DK + 'info', 10000)).ok; }
+      if(!dk){ msg = 'Docker no arranca. Abre Docker Desktop y mira si muestra algún error.'; return; }
+    }
+    const ls = await run(DK + 'ps -a --format "{{.Names}}~{{.Image}}~{{.State}}~{{.Labels}}"');
+    const all = ls.out.split(/\r?\n/).map(l => { const [name, image, state, ...x] = l.trim().split('~'); return {name, image, state, labels: x.join('~')}; }).filter(c => /^[\w.-]+$/.test(c.name || ''));
+    const cs = all.filter(c => /working_dir=[^,]*glucosa/i.test(c.labels) || /nightscout|librelink/i.test(c.image));
+    if(!cs.length){ msg = 'No encuentro los servicios de Nightscout. Ejecuta 2_arrancar.bat en C:\\IA\\Glucosa.'; return; }
+    const off = cs.filter(c => c.state !== 'running').map(c => c.name), bridge = cs.find(c => /librelink/i.test(c.image)), web = cs.find(c => /nightscout/i.test(c.image) && c !== bridge);
+    if(off.length){ say('Arrancando los servicios parados…'); await run(DK + 'start ' + off.join(' '), 90000); }
+    else if(!up && web){ say('Reiniciando Nightscout…'); await run(DK + 'restart ' + web.name, 90000); }
+    for(let i = 0; i < 12 && !(up = await pull()); i++){ say('Esperando a Nightscout…'); await wait(10000); }
+    if(!up){ msg = 'Los servicios están en marcha, pero Nightscout no responde. Pulsa otra vez en unos minutos.'; return; }
+    if(age() > STALE){
+      if(bridge && !off.includes(bridge.name)){ say('Reiniciando la conexión con LibreLinkUp…'); await run(DK + 'restart ' + bridge.name, 90000); }
+      for(let i = 0; i < 12 && age() > STALE; i++){ say('Esperando una lectura nueva (hasta 4 min)…'); await wait(20000); lastFull = 0; await pull(); }
+      if(age() > STALE){ msg = 'Nightscout funciona, pero no llegan lecturas. Mira si LibreLinkUp las muestra en el móvil.'; return; }
+    }
+    fails = 0; msg = 'Reconectado: ya llegan lecturas';
+  } finally { fixing = false; b.disabled = false; b.textContent = 'Revisar y reconectar'; if(msg) say(msg); }
+}
+async function tick(){
+  if(fixing) return;
+  const up = await pull(); fails = up ? 0 : fails + 1;
+  if((fails >= 2 || (up && age() > STALE)) && Date.now() - lastFix > 30*60e3) repair();
+}
+$('fix').onclick = () => repair();
+/* 24 h enteras; antes, una lectura cada 5 min para no pasar del tamaño máximo del documento */
+function slim(rs){ let b = null; const lim = Date.now()-D; return rs.filter(r => { if(r[0] >= lim) return true; const k = Math.floor(r[0]/3e5); if(k === b) return false; b = k; return true; }).map(r => [r[0], r[1], r[2]]); }
+async function sync(){
+  if(!db || !readings.length) return; const lt = readings[readings.length-1][0]; if(lt === lastSync) return;
+  try { await db.doc('sync/readings').set({updated: Date.now(), r: slim(readings)}); lastSync = lt; } catch {}
+}
+async function fixResponses(){ if(!db) return; for(const m of meals) if(!m.resp){ const r = mealResponse(m.t); if(r && r.done){ m.resp = r; try { await db.doc('meals/'+m.id).update({resp:r}); } catch {} } } }
+function setupPanel(html){ $('setup').innerHTML = html ? `<div class="card row" style="justify-content:space-between">${html}</div>` : ''; }
+function drawIcon(){
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#0f766e'; g.beginPath(); g.roundRect(0,0,256,256,56); g.fill();
+  g.strokeStyle = '#fff'; g.lineWidth = 18; g.lineCap = g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(40,160); g.lineTo(90,160); g.lineTo(115,90); g.lineTo(145,190); g.lineTo(170,128); g.lineTo(216,128); g.stroke();
+  g.fillStyle = '#ea580c'; g.beginPath(); g.arc(196,64,22,0,7); g.fill();
+  return c.toDataURL('image/png');
+}
+async function askNotif(){
+  const st = await desktop.permissions.state('notifications').catch(()=>''); if(st === 'granted') return;
+  setupPanel(`<span>Activa las notificaciones para que Windows te avise si vas hacia una hipo o una híper.</span><button id="ntf">Activar avisos</button>`);
+  $('ntf').onclick = async () => { if(st === 'denied') await desktop.permissions.manage().catch(()=>{}); else await desktop.permissions.request(['notifications']).catch(()=>{}); if(await desktop.permissions.state('notifications').catch(()=>'') === 'granted') setupPanel(''); };
+}
+async function startDesktop(){
+  desktop.app.dock.setIcon(drawIcon()).catch(()=>{});
+  desktop.window.setOptions({width:1040, height:820}).catch(()=>{});
+  const go = () => { setupPanel(''); $('fix').hidden = false; askNotif(); tick(); setInterval(tick, 120000); };
+  if(await desktop.permissions.state('full-access').catch(()=>'') === 'granted') return go();
+  setupPanel(`<span>Para leer tu Nightscout la app necesita permiso para ejecutar una consulta en este PC.</span><button class="pri" id="perm">Conectar con Nightscout</button>`);
+  $('perm').onclick = async () => { const r = await desktop.permissions.request(['full-access','notifications']).catch(()=>({})); if(r['full-access'] === 'granted') go(); else { setupPanel(`<span>Sin permiso no puedo leer Nightscout.</span><button id="mng">Permisos</button>`); $('mng').onclick = async () => { await desktop.permissions.manage().catch(()=>{}); if(await desktop.permissions.state('full-access').catch(()=>'') === 'granted') go(); }; } };
+}
 (async () => {
-  if(!matchMedia('(display-mode: standalone)').matches && !navigator.standalone) return di('Para recibir avisos, pulsa Compartir → Añadir a pantalla de inicio. Después abre Monitor casa desde el icono nuevo.');
-  if(!('serviceWorker' in navigator) || !('PushManager' in window)) return di('Este iPhone no admite avisos web. Hace falta iOS 16.4 o posterior.');
-  await navigator.serviceWorker.register('/sw.js'); sw = await navigator.serviceWorker.ready;
-  const s = await sw.pushManager.getSubscription(); if(s) return lista(s);
-  di('Pulsa el botón y permite las notificaciones.'); $('on').hidden = false;
-})().catch(e => di('Algo ha fallado: ' + e.message));
+  route();
+  const C = window.claude; if(!C?.use){ $('conn').textContent = 'Ábrela desde Claude'; return; }
+  [db, assets, sample, desktop] = await Promise.all(['db','assets','sample','desktop'].map(n => C.use(n).catch(()=>null)));
+  if(db){
+    db.collection('insulin').onSnapshot(s => { insulin = s.docs.map(d => ({id:d.id, ...d.data()})); if(insulin.length || !s.metadata?.fromCache) insState = 'ok'; renderIob(); renderIns(); renderChart(); renderMeals(); }, () => { insState = 'error'; renderIob(); });
+    db.collection('meals').onSnapshot(s => { meals = s.docs.map(d => ({id:d.id, ...d.data()})); renderMeals(); renderChart(); if(live) fixResponses(); }, ()=>{});
+  }
+  if(!db){ insState = 'error'; renderIob(); }
+  if(desktop?.fs) return startDesktop();
+  if(db){
+    const timer = setTimeout(() => {  }, 10000);
+    db.doc('sync/readings').onSnapshot(s => {
+      clearTimeout(timer);
+      if(!s.exists) return $('conn').textContent = 'Esperando la primera lectura';
+      const d = s.data(); readings = d.r || []; const m = Math.round((Date.now()-d.updated)/60000);
+      renderAll();
+    }, () => { $('conn').textContent = 'No se pudieron leer los datos'; });
+  }
+  const st = await desktop?.install?.state().catch(()=>null);
+  if(st === 'available'){ setupPanel(`<span>En el PC, instálala como app para leer Nightscout en directo.</span><button class="pri" id="inst">Instalar como app</button>`); $('inst').onclick = () => desktop.install.request().catch(()=>{}); }
+  else if(st === 'installed' && desktop.install.open){ setupPanel(`<span>La app ya está instalada en este PC.</span><button class="pri" id="opn">Abrir app</button>`); $('opn').onclick = () => desktop.install.open().catch(()=>{}); }
+})();
+setInterval(() => { renderNow(); renderIob(); }, 30000);
+}
 </script>
 </body>
 </html>

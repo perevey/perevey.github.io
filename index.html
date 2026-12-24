@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MN50UABzaO5RiIuBJJ9HDf6ekvW8O7FJrJRGZSNx8/M=' 'sha256-ZWl9c9LglMf7snXK88dDWTSvQWf+7VaytfoVkZh9ki8='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://api.github.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MN50UABzaO5RiIuBJJ9HDf6ekvW8O7FJrJRGZSNx8/M=' 'sha256-2h2El4yndtl9YfrBkc93V1XajCzTuovR7fnEHlt/4MA='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://api.github.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gluco</title>
 <meta name="robots" content="noindex">
@@ -207,10 +207,25 @@ addEventListener('DOMContentLoaded', () => { enlaza(); estado(); if(ENSAFARI) $(
 document.addEventListener('visibilitychange', () => { if(!document.hidden) lee(); }); addEventListener('online', lee);
 }
 </script>
+<style>
+/* vista simple: body sin .ver = solo glucemia y gráfica de 6 h */
+#mas{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:14px;background:none;box-shadow:none;color:var(--mute);font-size:14px}
+#mas svg{width:18px;height:18px}.ver #mas svg{transform:rotate(180deg)}
+#tira{width:100%;margin:0 0 14px;padding:10px 16px;text-align:left;font-weight:600;color:#fff;background:#b91c1c;box-shadow:none}#tira[hidden]{display:none}
+body:not(.ver) .dock,body:not(.ver) #iob,body:not(.ver) .daily .legend,body:not(.ver) #todayTir,body:not(.ver) #home>.top h1,body:not(.ver):not(.ojo) #home>.top{display:none}
+body:not(.ver) #home{min-height:var(--alto,100dvh);display:flex;flex-direction:column;padding:calc(16px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom));cursor:pointer}
+body:not(.ver) #home>.now{flex:1 1 200px;flex-direction:column;justify-content:center;text-align:center}
+body:not(.ver) .now .big{font-size:clamp(96px,30vw,150px)}
+body:not(.ver) #home>.daily{flex:1 1 238px;min-height:238px;display:flex;flex-direction:column}
+body:not(.ver) #chart{flex:1 1 0;min-height:0;height:0}
+body:not(.ver) .now .unit{display:block}
+.ojo #conn{font-weight:600;color:var(--ink)}
+</style>
 <main class="wrap" id="home">
   <div class="top"><h1>Gluco</h1><div class="row"><div id="conn" role="status">Conectando…</div><button id="fix" hidden>Revisar y reconectar</button></div></div>
   <div id="mudanza"></div><div id="nube"></div>
   <div id="setup"></div>
+  <button id="tira" hidden></button>
   <section class="card now">
     <div><span class="big" id="val">--</span><span id="arrow"></span> <span class="unit">mg/dL</span><div id="ago">Esperando la primera lectura</div></div>
     <span id="chip">Sin datos</span>
@@ -232,10 +247,11 @@ document.addEventListener('visibilitychange', () => { if(!document.hidden) lee()
     <p class="mute" style="margin:14px 0 0">Estimación con las dosis que has registrado. La barra es el tiempo de efecto que queda. No la uses para calcular dosis.</p>
   </section>
   <section class="card daily">
-    <div class="top" style="margin:0 0 6px"><h2 style="font-size:18px">Últimas 24 horas</h2><span class="mute" id="todayTir"></span></div>
+    <div class="top" style="margin:0 0 6px"><h2 style="font-size:18px" id="tramo">Últimas 6 horas</h2><span class="mute" id="todayTir"></span></div>
     <svg id="chart" role="img" aria-label="Gráfica de glucosa de las últimas 24 horas con rango 70 a 180, comidas e insulina"></svg>
     <div class="legend"><span><i style="background:var(--band);border-radius:2px"></i>Rango 70–180</span><span><i style="background:var(--meal)"></i>Comida</span><span><i style="background:var(--rap)"></i>Rápida (sombra: potencia del efecto)</span><span><i style="background:var(--len)"></i>Lenta (línea: efecto)</span></div>
   </section>
+  <button id="mas" aria-expanded="false"><span>Ver más</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
 </main>
 <nav class="dock" aria-label="Acciones">
   <button data-go="insulina"><svg viewBox="0 0 24 24" fill="none" stroke="var(--rap)" stroke-width="2" stroke-linecap="round"><path d="M18 2l4 4M17 7l-9.5 9.5M14 4l6 6M6 14l4 4M3 21l4-4"/></svg>Insulina</button>
@@ -377,7 +393,7 @@ const NSB = 'http://localhost:1337/api/v1/entries/sgv.json';
 const H = 3600e3, D = 24*H;
 let readings = [], meals = [], insulin = [];
 let db = null, assets = null, sample = null, desktop = null, live = false, lastSync = 0, lastFull = 0;
-let draft = null, itype = 'rapida', period = 7;
+let ver = false, draft = null, itype = 'rapida', period = 7;
 
 const hm = t => new Date(t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
 const dm = t => new Date(t).toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'});
@@ -447,12 +463,14 @@ function checkAlert(){
   if(!(stale && low && now - last[0] < 60*60e3)) al = detect(readings, now);
   const el = $('alert');
   if(hushed && (!al || now > hushed.until || RANK[al.kind] > hushed.rank)) hushed = null;
+  /* aviso cerrado pero todavía vigente: queda una línea en la pantalla principal */
+  $('tira').hidden = !(al && hushed); if(al && hushed){ const x = advise(al, now); $('tira').textContent = x.title + ' · ver qué hacer'; $('tira').style.background = x.color; }
   if(!al || hushed){ el.hidden = true; return; }
   const a = advise(al, now), sig = JSON.stringify([a, stale]);
   if(el.dataset.sig !== sig){
     el.dataset.sig = sig; el.style.setProperty('--ac', a.color);
     el.innerHTML = `<h2>${esc(a.title)}</h2>${stale ? '<b>Sin lecturas nuevas: mide con glucómetro.</b>' : ''}<ul>${a.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${a.ctx ? `<div class="ctx">Último registro: ${esc(a.ctx)}</div>` : ''}<div class="ctx">Si cómo te sientes no cuadra con el sensor, mide con glucómetro.</div><button id="hush">Entendido</button>`;
-    $('hush').onclick = () => { hushed = {rank: RANK[al.kind], until: Date.now() + (RANK[al.kind] >= 3 ? 15 : 60)*60e3}; el.hidden = true; };
+    $('hush').onclick = () => { hushed = {rank: RANK[al.kind], until: Date.now() + (RANK[al.kind] >= 3 ? 15 : 60)*60e3}; checkAlert(); };
   }
   el.hidden = false;
   /* Windows: al empezar o empeorar; si sigue, cada 15 min (baja) o 60 min (alta) */
@@ -477,7 +495,7 @@ function renderNow(){
 }
 function renderChart(){
   const svg = $('chart'), W = svg.clientWidth || 600, Hh = svg.clientHeight || 260, pl = 34, pr = 10, pt = 30, pb = 22;
-  const t1 = Date.now(), t0 = t1 - D, pts = readings.filter(r => r[0] >= t0);
+  const t1 = Date.now(), t0 = t1 - (ver ? D : 6*H), pts = readings.filter(r => r[0] >= t0);
   const ymin = 40, ymax = Math.max(300, ...pts.map(p=>p[1]+10));
   const X = t => pl + (t-t0)/(t1-t0)*(W-pl-pr), Y = v => pt + (1-(v-ymin)/(ymax-ymin))*(Hh-pt-pb);
   let s = `<rect x="${pl}" y="${Y(180)}" width="${W-pl-pr}" height="${Y(70)-Y(180)}" fill="var(--band)" rx="6"/>`;
@@ -487,7 +505,7 @@ function renderChart(){
   const top = Math.max(8, ...iob.map(p => p[1])), hI = (Hh-pt-pb)*.22;
   if(iob.some(p => p[1] > 0)) s += `<polygon fill="var(--rap)" opacity=".2" points="${X(t0).toFixed(1)},${base} ${iob.map(p => X(p[0]).toFixed(1)+','+(base-p[1]/top*hI).toFixed(1)).join(' ')} ${X(iob[iob.length-1][0]).toFixed(1)},${base}"/>`;
   for(const d of insulin) if(d.type === 'lenta' && d.t <= t1 && d.t+LEN_H*H > t0){ const a = X(Math.max(t0, d.t)), b = X(Math.min(t1, d.t+LEN_H*H)); s += `<rect x="${a.toFixed(1)}" y="${base}" width="${Math.max(0, b-a).toFixed(1)}" height="3" rx="1.5" fill="var(--len)" opacity=".55"/>`; }
-  const step = W < 500 ? 6 : 3, h0 = new Date(t0); h0.setMinutes(0,0,0);
+  const step = !ver ? 1 : W < 500 ? 6 : 3, h0 = new Date(t0); h0.setMinutes(0,0,0);
   for(let t = h0.getTime()+H; t < t1; t += H) if(new Date(t).getHours() % step === 0) s += `<text x="${X(t)}" y="${Hh-6}" font-size="11" text-anchor="middle" fill="var(--mute)">${hm(t)}</text>`;
   if(pts.length > 1) s += `<polyline fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linejoin="round" points="${pts.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')}"/>`;
   for(const p of pts) if(p[1]<70||p[1]>180) s += `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="2.6" fill="${col(p[1])}"/>`;
@@ -497,6 +515,19 @@ function renderChart(){
   svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`); svg.innerHTML = s;
 }
 new ResizeObserver(renderChart).observe($('chart'));
+/* ---------- vista simple / completa ---------- */
+function modo(v){
+  ver = v; document.body.classList.toggle('ver', v); $('mas').setAttribute('aria-expanded', v); $('mas').firstChild.textContent = v ? 'Ver menos' : 'Ver más';
+  const h = v ? 24 : 6; $('tramo').textContent = `Últimas ${h} horas`; $('chart').setAttribute('aria-label', `Gráfica de glucosa de las últimas ${h} horas con rango 70 a 180, comidas e insulina`);
+  scrollTo(0, 0); renderChart();
+}
+$('mas').onclick = () => modo(!ver);
+$('tira').onclick = () => { hushed = null; checkAlert(); };
+$('home').addEventListener('click', e => { if(!ver && !e.target.closest('button,a,input,select,form,#nube,#mudanza,#setup')) modo(true); });
+document.addEventListener('visibilitychange', () => { if(document.hidden && !document.querySelector('.sheet.on')) modo(false); });
+/* el estado de la conexión solo se ve en la vista simple si algo va mal */
+const ojo = () => document.body.classList.toggle('ojo', !/^(Al día|Actualizando…|Conectando…)$/.test($('conn').textContent));
+new MutationObserver(ojo).observe($('conn'), {childList: true, characterData: true, subtree: true}); ojo();
 
 /* ---------- insulina activa: solo informa, no calcula dosis ---------- */
 const RAP_H = 5, RAP_P = 120, LEN_H = 24;

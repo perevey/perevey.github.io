@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MN50UABzaO5RiIuBJJ9HDf6ekvW8O7FJrJRGZSNx8/M=' 'sha256-2h2El4yndtl9YfrBkc93V1XajCzTuovR7fnEHlt/4MA='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://api.github.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MN50UABzaO5RiIuBJJ9HDf6ekvW8O7FJrJRGZSNx8/M=' 'sha256-Nox28mUow1RVDOLfWQNegQuvD4xqhOgoKaTvA13lLBI='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://api.github.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gluco</title>
 <meta name="robots" content="noindex">
@@ -432,12 +432,14 @@ function trend(rs, now){
   const xs = w.map(r => (r[0]-last[0])/60000), mx = xs.reduce((a,b)=>a+b,0)/n, my = w.reduce((a,r)=>a+r[1],0)/n;
   return {v:last[1], k: xs.reduce((a,x,i)=>a+(x-mx)*(w[i][1]-my),0)/xs.reduce((a,x)=>a+(x-mx)**2,0)};
 }
-function detect(rs, now){
+function detect(rs, now, act = 0){
   const t = trend(rs, now); if(!t) return null;
   const {v, k} = t, in30 = k == null ? v : v + k*30;
   if(v < 54) return {kind:'hypo54', v, k};
   if(v < 70) return {kind:'hypo', v, k};
   if(k != null && k <= -0.5 && in30 < 70) return {kind:'toLow', v, k, min: Math.max(5, Math.round((v-70)/-k/5)*5)};
+  /* todavía lejos de 70, pero bajando con bastante rápida por actuar */
+  if(k != null && k <= -0.3 && v < 110 && act > 1.5) return {kind:'toLow', v, k, act: Math.round(act*10)/10};
   if(v > 250 && !(k <= -0.5)) return {kind:'hyper', v, k};
   if(k != null && k >= 1 && v > 180 && in30 > 250) return {kind:'toHigh', v, k, min: Math.max(5, Math.round((250-v)/k/5)*5)};
   return null;
@@ -454,13 +456,14 @@ function advise(a, now){
     hyper: ['#92400e', `Glucosa muy alta: ${a.v} mg/dL`, ['Confirma con glucómetro y bebe agua. Evita más hidratos y el ejercicio intenso.', rap ? `Llevas rápida de hace ${ago(rap.t)} que puede seguir actuando: no acumules dosis.` : 'Si tienes pauta de corrección de tu médico, síguela. La app no calcula dosis.', 'Si llevas más de 2 h así, mide cetonas si tienes tiras.', 'Con vómitos, dolor de barriga, respiración rápida o cetonas altas: urgencias o 112.']],
     toHigh: ['#92400e', `Subida rápida: ${a.v} y subiendo`, [`A este ritmo pasas de 250 en unos ${a.min} min.`, 'No tomes más hidratos por ahora y bebe agua. Si te encuentras bien, un paseo suave ayuda.', rap ? `Llevas rápida de hace ${ago(rap.t)} que puede seguir actuando: no acumules dosis.` : meal ? 'No consta rápida para esta comida: comprueba si te la pusiste y sigue la pauta de tu médico.' : 'Comprueba si te falta alguna dosis y sigue la pauta de tu médico.', 'Vuelve a mirar en 30 min.']]
   };
+  if(a.act) R.toLow = ['#c2410c', `Bajando con insulina activa: ${a.v}`, [`Te quedan unas ${String(a.act).replace('.', ',')} U de rápida por actuar: puede seguir bajando.`, 'Ten azúcar a mano y no te pongas más rápida ahora. Vuelve a mirar en 15 min.', 'Si bajas de 80 o te notas raro, mide con glucómetro. Si lo confirma, toma 10–15 g de hidratos rápidos.']];
   const [color, title, steps] = R[a.kind]; return {color, title, steps, ctx};
 }
 function checkAlert(){
   const now = Date.now(), last = readings[readings.length-1]; if(!last) return;
   const stale = now - last[0] > 10*60e3, low = al && RANK[al.kind] >= 3;
   /* si se corta la señal en plena bajada, el aviso no desaparece */
-  if(!(stale && low && now - last[0] < 60*60e3)) al = detect(readings, now);
+  if(!(stale && low && now - last[0] < 60*60e3)) al = detect(readings, now, activeIns('rapida', now).reduce((a,d) => a + d.left, 0));
   const el = $('alert');
   if(hushed && (!al || now > hushed.until || RANK[al.kind] > hushed.rank)) hushed = null;
   /* aviso cerrado pero todavía vigente: queda una línea en la pantalla principal */

@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MN50UABzaO5RiIuBJJ9HDf6ekvW8O7FJrJRGZSNx8/M=' 'sha256-Nox28mUow1RVDOLfWQNegQuvD4xqhOgoKaTvA13lLBI='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://api.github.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-QyX0u/OLZTjyiXKb+pWLgrR+2HalmDVYIaIHxDrrVQA=' 'sha256-sH2I3Ror1tpF40GTDL0TSrWVRuw2i3BfTpnD0+RzQe4='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://api.github.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gluco</title>
 <meta name="robots" content="noindex">
@@ -142,7 +142,7 @@ async function lee(){
     if(cola.length) await envia();
     if(!chat){ const e = await crudo('enlaces.json'); if(/^https:\/\/claude\.ai\//.test(e?.chat || '')){ chat = e.chat; G('chat', chat); enlaza(); } }
   } catch(e){ fallo = e.message; if(e.c === 401) panel(); }
-  leyendo = false; emite();
+  leyendo = false; emite(); extra();
 }
 const enlaza = () => { for(const a of document.querySelectorAll('a.chat')){ a.hidden = !chat; if(chat) a.href = chat; } };
 
@@ -169,6 +169,10 @@ async function apunta(c, id, v){
 const db = {
   collection: c => ({onSnapshot: f => { (subs[c] ||= []).push(f); emite(true); }}),
   doc: p => { const [c, id] = p.split('/'); return p === 'sync/readings' ? {onSnapshot: f => { (subs.r ||= []).push(f); emite(true); }} : {set: v => apunta(c, id, v), delete: () => apunta(c, id, null), update: async () => {}}; }};
+/* habituales.json y perfil.json: los escriben Gluco y Claude. Se guardan copias aquí para verlos sin conexión */
+const EX = ['habituales', 'perfil'], exs = {}, ex = {}; for(const n of EX) ex[n] = L(n, null);
+async function extra(){ for(const n of EX) try { const x = await crudo(n + '.json', et[n + '.json']); if(x === undefined) continue; ex[n] = x; G(n, x); exs[n]?.(x); } catch {} }
+window.gluco = {on: (n, f) => { exs[n] = f; f(ex[n]); }, cambia: async (n, f) => { if(!clave) throw new Error('primero conecta este iPhone'); const x = await cambia(n + '.json', f); if(x){ ex[n] = x; G(n, x); exs[n]?.(x); } }};
 window.claude = {use: async n => n === 'db' ? db : null};
 
 /* ---------- conectar y avisos ---------- */
@@ -212,7 +216,7 @@ document.addEventListener('visibilitychange', () => { if(!document.hidden) lee()
 #mas{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:14px;background:none;box-shadow:none;color:var(--mute);font-size:14px}
 #mas svg{width:18px;height:18px}.ver #mas svg{transform:rotate(180deg)}
 #tira{width:100%;margin:0 0 14px;padding:10px 16px;text-align:left;font-weight:600;color:#fff;background:#b91c1c;box-shadow:none}#tira[hidden]{display:none}
-body:not(.ver) .dock,body:not(.ver) #iob,body:not(.ver) .daily .legend,body:not(.ver) #todayTir,body:not(.ver) #home>.top h1,body:not(.ver):not(.ojo) #home>.top{display:none}
+body:not(.ver) #aperfil,body:not(.ver) .dock,body:not(.ver) #iob,body:not(.ver) .daily .legend,body:not(.ver) #todayTir,body:not(.ver) #home>.top h1,body:not(.ver):not(.ojo) #home>.top{display:none}
 body:not(.ver) #home{min-height:var(--alto,100dvh);display:flex;flex-direction:column;padding:calc(16px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom));cursor:pointer}
 body:not(.ver) #home>.now{flex:1 1 200px;flex-direction:column;justify-content:center;text-align:center}
 body:not(.ver) .now .big{font-size:clamp(96px,30vw,150px)}
@@ -222,7 +226,7 @@ body:not(.ver) .now .unit{display:block}
 .ojo #conn{font-weight:600;color:var(--ink)}
 </style>
 <main class="wrap" id="home">
-  <div class="top"><h1>Gluco</h1><div class="row"><div id="conn" role="status">Conectando…</div><button id="fix" hidden>Revisar y reconectar</button></div></div>
+  <div class="top"><h1>Gluco</h1><div class="row"><div id="conn" role="status">Conectando…</div><button data-go="perfil" id="aperfil">Mi perfil</button><button id="fix" hidden>Revisar y reconectar</button></div></div>
   <div id="mudanza"></div><div id="nube"></div>
   <div id="setup"></div>
   <button id="tira" hidden></button>
@@ -318,11 +322,26 @@ body:not(.ver) .now .unit{display:block}
       <button class="pri" id="addBtn" hidden>Foto</button><a class="pri abre chat" hidden target="_blank" rel="noopener noreferrer">Foto: enviar a Claude</a>
       <button id="addManual" style="min-height:56px;flex:1">Escribir hidratos</button>
     </div>
+    <div class="card" id="habs" style="margin-top:16px">
+      <h3>Comidas habituales</h3>
+      <input id="hq" type="search" placeholder="Buscar" aria-label="Buscar en comidas habituales" autocomplete="off" style="width:100%;margin-top:10px">
+      <div class="list" id="hl"></div>
+      <div id="hm" class="row" role="status" style="font-weight:600"></div>
+    </div>
+    <form class="card" id="habf" hidden style="margin-top:16px">
+      <h3>Añadir a habituales</h3>
+      <select id="hsel" aria-label="Qué guardar" style="width:100%;margin-top:10px"></select>
+      <div class="it" style="grid-template-columns:minmax(0,1fr) 90px;margin-top:10px"><input id="hn" maxlength="80" aria-label="Nombre" placeholder="Nombre"><input id="hg" type="number" inputmode="decimal" min="0" max="999" step="any" aria-label="Gramos de hidratos"></div>
+      <label class="row" style="min-height:44px"><input type="checkbox" id="he" checked style="min-height:0;width:22px;height:22px;box-shadow:none"> Gramos estimados a ojo</label>
+      <div class="row"><button class="pri">Guardar</button><button type="button" id="hx">Cancelar</button></div>
+      <div id="hfm" class="mute" role="status"></div>
+    </form>
     <div class="card" id="draft" style="margin-top:16px">
       <div class="dgrid">
         <img id="prev" alt="Foto de la comida">
         <div>
           <div id="dstatus" class="mute"></div>
+          <div id="porc" hidden><div class="mute">Cantidad</div><div class="row"><button data-f="0.5">½</button><button data-f="1">1</button><button data-f="1.5">1½</button><button data-f="2">2</button><button id="hdel" class="del">Quitar de habituales</button></div></div>
           <div class="items" id="items"></div>
           <button id="addItem">+ Alimento</button>
           <p style="margin:12px 0 4px">Total: <span class="tot" id="tot">0 g</span> <span class="mute" id="rac"></span></p>
@@ -337,6 +356,16 @@ body:not(.ver) .now .unit{display:block}
     </div>
     <div id="mlist"></div>
     <p class="mute" id="mempty">Aún no hay comidas guardadas.</p>
+  </div>
+</section>
+
+<style>#comida .hab{flex:1;text-align:left;background:none;box-shadow:none;padding:0;min-height:48px}#comida .hab small{color:var(--mute);font-size:14px}#porc{margin:8px 0}#porc button{min-width:48px}#pdatos .it{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 44px}#pform{display:grid;gap:8px;margin-top:10px}#psem{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:10px}#psem b{display:block;font:700 26px Outfit,system-ui,sans-serif}[hidden]{display:none!important}</style>
+<section class="sheet" id="perfil" aria-label="Mi perfil">
+  <div class="wrap">
+    <div class="shead"><button class="back" data-go="">← Volver</button><h2>Mi perfil</h2></div>
+    <div class="card"><h3>Últimos 7 días</h3><div id="psem"></div></div>
+    <div class="card" id="pdatos" style="margin-top:16px"><div class="row" style="justify-content:space-between"><h3>Mis datos</h3><button id="ped">Cambiar</button></div><div class="list" id="plist"></div><form id="pform" hidden></form><div id="pm" class="mute" role="status"></div></div>
+    <div class="card" style="margin-top:16px"><h3>Lo que vamos viendo</h3><ul id="pap" style="padding-left:20px"></ul><p class="mute" id="pfe"></p></div>
   </div>
 </section>
 
@@ -401,14 +430,14 @@ const localISO = t => { const d = new Date(t); d.setMinutes(d.getMinutes()-d.get
 const col = v => v < 70 ? 'var(--low)' : v > 180 ? 'var(--high)' : 'var(--ok)';
 
 /* ---------- navegación ---------- */
-function route(){ const h = location.hash.slice(1); for(const s of document.querySelectorAll('.sheet')) s.classList.toggle('on', s.id === h); const open = !!document.querySelector('.sheet.on'); $('home').inert = open; document.querySelector('.dock').inert = open; if(h === 'informe') renderReport(); if(h === 'insulina') $('itime').value = localISO(Date.now()); }
+function route(){ const h = location.hash.slice(1); for(const s of document.querySelectorAll('.sheet')) s.classList.toggle('on', s.id === h); const open = !!document.querySelector('.sheet.on'); $('home').inert = open; document.querySelector('.dock').inert = open; if(h === 'informe') renderReport(); if(h === 'perfil') renderPerfil(); if(h === 'insulina') $('itime').value = localISO(Date.now()); }
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 function nav(g, src){
   const cur = document.querySelector('.sheet.on');
   const apply = () => { history.replaceState(null, '', g ? '#'+g : location.pathname + location.search); route(); };
   if(RM.matches) return apply();
   if(document.startViewTransition){
-    const from = g ? src : cur, toFn = () => g ? $(g) : document.querySelector(`.dock [data-go="${cur?.id}"]`);
+    const from = g ? src : cur, toFn = () => g ? $(g) : document.querySelector(`#home [data-go="${cur?.id}"],.dock [data-go="${cur?.id}"]`);
     if(from) from.style.viewTransitionName = 'shared';
     const t = document.startViewTransition(() => { if(from) from.style.viewTransitionName = ''; apply(); const to = toFn(); if(to) to.style.viewTransitionName = 'shared'; });
     t.finished.finally(() => { const to = toFn(); if(to) to.style.viewTransitionName = ''; });
@@ -591,6 +620,68 @@ $('saveIns').onclick = async () => {
 };
 $('ilist').onclick = async e => { const b = e.target.closest('[data-iid]'); if(!b) return; if(b.dataset.sure !== '1'){ b.dataset.sure = '1'; b.textContent = 'Pulsa otra vez'; return; } try { await db.doc('insulin/'+b.dataset.iid).delete(); } catch { b.textContent = 'No se pudo'; } };
 
+/* ---------- comidas habituales: {id: {n, hc, est}} ---------- */
+let habs = {};
+const llano = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const enHab = m => { const k = new Set(Object.values(habs).map(h => llano(h.n))), it = (m.items || []).filter(i => i.nombre); return it.length > 0 && (k.has(llano(nomComida(m))) || it.length === 1 && k.has(llano(it[0].nombre))); };
+const nomComida = m => (m.items || []).filter(i => i.nombre && (+i.hc > 0 || m.items.length === 1)).map(i => i.nombre).join(' + ').slice(0, 80);
+const g1 = x => (Math.round(x*10)/10).toLocaleString('es-ES');
+function renderHabs(){
+  const q = llano($('hq').value).split(/\s+/).filter(Boolean), uso = {}; for(const m of meals) for(const i of m.items || []) uso[llano(i.nombre)] = (uso[llano(i.nombre)] || 0) + 1;
+  const todas = Object.entries(habs), l = todas.filter(([, h]) => q.every(w => llano(h.n).includes(w))).sort((a, b) => (uso[llano(b[1].n)] || 0) - (uso[llano(a[1].n)] || 0) || a[1].n.localeCompare(b[1].n, 'es'));
+  $('hl').innerHTML = l.slice(0, q.length ? 30 : 6).map(([id, h]) => `<div class="li"><button class="hab" data-ver="${esc(id)}" aria-label="Cambiar la cantidad de ${esc(h.n)}">${esc(h.n)}<br><small>${esc(g1(h.hc))} g${h.est ? ' · estimado' : ''} · cambiar cantidad</small></button><button class="pri" data-ya="${esc(id)}" aria-label="Apuntar ${esc(h.n)} ahora">Apuntar</button></div>`).join('')
+    || `<p class="mute">${todas.length ? 'No hay ninguna con ese nombre.' : 'Todavía no hay ninguna. Pulsa «Añadir a habituales» en una comida de abajo.'}</p>`;
+}
+$('hq').oninput = renderHabs;
+$('hl').onclick = async e => {
+  const b = e.target.closest('button'); if(!b) return; const id = b.dataset.ya || b.dataset.ver, h = habs[id]; if(!h) return;
+  if(b.dataset.ver){ openDraft(false); draft.base = h; draft.hid = id; draft.items = [{nombre: h.n, hc: h.hc}]; $('porc').hidden = false; $('hdel').textContent = 'Quitar de habituales'; delete $('hdel').dataset.sure; drawItems(); return $('draft').scrollIntoView({block: 'center'}); }
+  if(b.disabled) return; for(const x of $('hl').querySelectorAll('[data-ya]')) x.disabled = true;
+  const t = Date.now();
+  try { await db.doc('meals/m'+t).set({t, items: [{nombre: h.n, hc: h.hc}], total: Math.round(h.hc), photo: null, saved: t}); $('hm').innerHTML = `<span>Apuntado: ${esc(h.n)}, ${esc(g1(h.hc))} g</span><button id="hu">Deshacer</button>`; $('hu').onclick = async () => { try { await db.doc('meals/m'+t).delete(); $('hm').textContent = 'Deshecho.'; } catch { $('hm').firstChild.textContent = 'No se pudo deshacer: bórrala abajo.'; } }; }
+  catch(x){ $('hm').textContent = 'No se pudo apuntar: ' + x.message; }
+  setTimeout(renderHabs, 1500);
+};
+$('porc').onclick = async e => {
+  const b = e.target.closest('button'); if(!b || !draft?.base) return;
+  if(b.dataset.f){ draft.items = [{nombre: draft.base.n + (b.dataset.f === '1' ? '' : ` (×${b.dataset.f.replace('.', ',')})`), hc: Math.round(draft.base.hc*b.dataset.f*10)/10}]; return drawItems(); }
+  if(b.dataset.sure !== '1'){ b.dataset.sure = '1'; b.textContent = 'Pulsa otra vez'; return; }
+  const id = draft.hid; try { await window.gluco.cambia('habituales', o => { o = {...o}; delete o[id]; return o; }); $('cancelMeal').click(); } catch(x){ $('dstatus').textContent = 'No se pudo quitar: ' + x.message; }
+};
+let hcom = null;
+function abreHab(m){
+  if(!m) return; const it = (m.items || []).filter(i => i.nombre); hcom = [...(it.length === 1 ? [] : [{n: nomComida(m), hc: +m.total, l: `Toda la comida, ${g1(+m.total)} g`}]), ...it.map(i => ({n: i.nombre, hc: +i.hc || 0, l: `${i.nombre}, ${g1(+i.hc || 0)} g`}))];
+  $('hsel').innerHTML = hcom.map((x, i) => `<option value="${i}">${esc(x.l)}</option>`).join(''); $('hsel').hidden = hcom.length < 2; $('he').checked = true; $('hfm').textContent = ''; $('hsel').onchange(); $('habf').hidden = false; $('habf').scrollIntoView({block: 'center'});
+}
+$('hsel').onchange = () => { const x = hcom[+$('hsel').value || 0]; $('hn').value = x.n.slice(0, 80); $('hg').value = x.hc; };
+$('hx').onclick = () => { $('habf').hidden = true; };
+$('habf').onsubmit = async e => {
+  e.preventDefault(); const n = $('hn').value.trim(), v = $('hg').value, hc = +v, b = $('habf').querySelector('.pri'); if(!n) return $('hfm').textContent = 'Ponle un nombre.'; if(v === '' || !(hc >= 0 && hc < 1000)) return $('hfm').textContent = 'Revisa los gramos.';
+  b.disabled = true; $('hfm').textContent = 'Guardando…';
+  try { await window.gluco.cambia('habituales', o => { o = {...o}; const ya = Object.keys(o).find(k => llano(o[k].n) === llano(n)); o[ya || 'h' + Date.now()] = {n, hc, est: $('he').checked}; return o; }); $('habf').hidden = true; $('hm').textContent = `Guardado en habituales: ${n}.`; $('habs').scrollIntoView({block: 'center'}); }
+  catch(x){ $('hfm').textContent = 'No se pudo guardar: ' + x.message; }
+  b.disabled = false;
+};
+window.gluco?.on('habituales', o => { habs = o && typeof o === 'object' ? o : {}; renderHabs(); renderMeals(); });
+
+/* ---------- mi perfil: {datos: [[nombre, valor]], aprendido: [], actualizado} ---------- */
+let perf = null;
+function renderPerfil(){
+  const d0 = Date.now() - 7*D, v = readings.filter(r => r[0] >= d0).map(r => r[1]), dias = new Set(readings.filter(r => r[0] >= d0).map(r => new Date(r[0]).toDateString())).size || 1;
+  const rap = insulin.filter(d => d.type === 'rapida' && d.t >= d0).reduce((a, d) => a + +d.u, 0), hc = meals.filter(m => m.t >= d0).reduce((a, m) => a + +m.total, 0), baj = new Set(readings.filter(r => r[0] >= d0 && r[1] < 70).map(r => new Date(r[0]).toDateString())).size;
+  $('psem').innerHTML = [['En rango', v.length ? Math.round(100*v.filter(x => x >= 70 && x <= 180).length/v.length) + ' %' : '--'], ['Media', v.length ? Math.round(v.reduce((a, b) => a + b, 0)/v.length) : '--'], ['Días con bajadas', `${baj} de ${dias}`], ['Rápida al día', g1(rap/dias) + ' U'], ['Hidratos al día', Math.round(hc/dias) + ' g']].map(([a, b]) => `<div><b>${esc(b)}</b><span class="mute">${a}</span></div>`).join('');
+  $('plist').innerHTML = (perf?.datos || []).map(([a, b]) => `<div class="li"><span class="mute">${esc(a)}</span><b style="text-align:right">${esc(b)}</b></div>`).join('') || '<p class="mute">Sin datos todavía.</p>';
+  $('pap').innerHTML = (perf?.aprendido || []).map(x => `<li>${esc(x)}</li>`).join(''); $('pfe').textContent = perf?.actualizado ? `Actualizado el ${perf.actualizado}.` : '';
+}
+let ped = null;
+const pinta = () => { $('pform').innerHTML = ped.map(([a, b], i) => `<div class="it"><input data-i="${i}" data-c="0" value="${esc(a)}" aria-label="Dato" placeholder="Dato"><input data-i="${i}" data-c="1" value="${esc(b)}" aria-label="Valor" placeholder="Valor"><button type="button" data-q="${i}" aria-label="Quitar">✕</button></div>`).join('') + '<div class="row"><button type="button" id="pmas">+ Dato</button><button class="pri">Guardar</button><button type="button" id="pno">Cancelar</button></div>'; };
+const cierra = () => { ped = null; $('pform').hidden = true; $('plist').hidden = $('ped').hidden = false; };
+$('ped').onclick = () => { ped = (perf?.datos || []).map(x => [...x]); if(!ped.length) ped.push(['', '']); pinta(); $('pform').hidden = false; $('plist').hidden = $('ped').hidden = true; $('pm').textContent = ''; };
+$('pform').oninput = e => { const x = e.target.dataset; if(x.c) ped[+x.i][+x.c] = e.target.value; };
+$('pform').onclick = e => { const b = e.target.closest('button'); if(!b) return; if(b.id === 'pno') cierra(); else if(b.id === 'pmas'){ ped.push(['', '']); pinta(); } else if(b.dataset.q){ ped.splice(+b.dataset.q, 1); pinta(); } };
+$('pform').onsubmit = async e => { e.preventDefault(); const datos = ped.map(x => x.map(y => y.trim())).filter(x => x[0] && x[1]); $('pm').textContent = 'Guardando…'; try { await window.gluco.cambia('perfil', o => ({...o, datos})); cierra(); renderPerfil(); $('pm').textContent = 'Guardado.'; } catch(x){ $('pm').textContent = 'No se pudo guardar: ' + x.message; } };
+window.gluco?.on('perfil', o => { perf = o; if(!ped) renderPerfil(); });
+
 /* ---------- comidas ---------- */
 function mealResponse(t){
   const win = readings.filter(r => r[0] >= t-20*60e3 && r[0] <= t+4*H);
@@ -608,12 +699,12 @@ function renderMeals(){
     const rtxt = r ? `${r.start} → <b>${r.peak}</b> mg/dL (${r.rise>=0?'+':''}${r.rise}) · pico a los ${r.tpeak} min${r.back!=null?` · <180 a los ${r.back} min`:''}${r.done?'':' · en curso'}` : '<span class="mute">Sin lecturas suficientes alrededor</span>';
     const near = insulin.filter(d => d.type==='rapida' && Math.abs(d.t-m.t) <= 45*60e3).reduce((a,d)=>a+(+d.u||0),0);
     const img = '';
-    return `<div class="card meal">${img}<div><h3>${esc(m.total)} g HC · ${esc((m.total/10).toFixed(1))} rac.</h3><div class="mute">${esc(dm(m.t))}, ${esc(hm(m.t))}</div><div style="font-size:14px">${(m.items||[]).map(i => esc(i.nombre)).join(', ')}</div>${near?`<div style="font-size:14px;color:var(--rap)">Rápida cerca: ${esc(near)} U</div>`:''}<div class="resp">${rtxt}</div><button class="del" data-id="${esc(m.id)}">Borrar</button></div></div>`;
+    return `<div class="card meal">${img}<div><h3>${esc(m.total)} g HC · ${esc((m.total/10).toFixed(1))} rac.</h3><div class="mute">${esc(dm(m.t))}, ${esc(hm(m.t))}</div><div style="font-size:14px">${(m.items||[]).map(i => esc(i.nombre)).join(', ')}</div>${near?`<div style="font-size:14px;color:var(--rap)">Rápida cerca: ${esc(near)} U</div>`:''}<div class="resp">${rtxt}</div><div class="row" style="margin-top:8px">${enHab(m) ? '<span class="mute">En habituales</span>' : `<button class="ahab" data-m="${esc(m.id)}">Añadir a habituales</button>`}<button class="del" data-id="${esc(m.id)}">Borrar</button></div></div></div>`;
   }).join('');
 }
-$('mlist').onclick = async e => { const b = e.target.closest('.del'); if(!b) return; if(b.dataset.sure !== '1'){ b.dataset.sure = '1'; b.textContent = 'Pulsa otra vez'; return; } try { await db.doc('meals/'+b.dataset.id).delete(); } catch { b.textContent = 'No se pudo'; } };
+$('mlist').onclick = async e => { const h = e.target.closest('.ahab'); if(h) return abreHab(meals.find(m => m.id === h.dataset.m)); const b = e.target.closest('.del'); if(!b) return; if(b.dataset.sure !== '1'){ b.dataset.sure = '1'; b.textContent = 'Pulsa otra vez'; return; } try { await db.doc('meals/'+b.dataset.id).delete(); } catch { b.textContent = 'No se pudo'; } };
 function openDraft(withPhoto){
-  draft = {items:[], blob:null}; $('draft').style.display = 'block'; $('prev').style.display = withPhoto ? '' : 'none';
+  $('porc').hidden = true; draft = {items:[], blob:null}; $('draft').style.display = 'block'; $('prev').style.display = withPhoto ? '' : 'none';
   $('mtime').value = localISO(Date.now()); $('dstatus').textContent = ''; $('dnote').textContent = '';
   if(!withPhoto) draft.items.push({nombre:'', hc:0});
   drawItems();
@@ -860,7 +951,7 @@ async function startDesktop(){
   [db, assets, sample, desktop] = await Promise.all(['db','assets','sample','desktop'].map(n => C.use(n).catch(()=>null)));
   if(db){
     db.collection('insulin').onSnapshot(s => { insulin = s.docs.map(d => ({id:d.id, ...d.data()})); if(insulin.length || !s.metadata?.fromCache) insState = 'ok'; renderIob(); renderIns(); renderChart(); renderMeals(); }, () => { insState = 'error'; renderIob(); });
-    db.collection('meals').onSnapshot(s => { meals = s.docs.map(d => ({id:d.id, ...d.data()})); renderMeals(); renderChart(); if(live) fixResponses(); }, ()=>{});
+    db.collection('meals').onSnapshot(s => { meals = s.docs.map(d => ({id:d.id, ...d.data()})); renderMeals(); renderHabs(); renderChart(); if(live) fixResponses(); }, ()=>{});
   }
   if(!db){ insState = 'error'; renderIob(); }
   if(desktop?.fs) return startDesktop();

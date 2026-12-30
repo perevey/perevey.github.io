@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-QyX0u/OLZTjyiXKb+pWLgrR+2HalmDVYIaIHxDrrVQA=' 'sha256-sH2I3Ror1tpF40GTDL0TSrWVRuw2i3BfTpnD0+RzQe4='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://api.github.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-QyX0u/OLZTjyiXKb+pWLgrR+2HalmDVYIaIHxDrrVQA=' 'sha256-beHS2cVUroW93GUlfTNxBnB/yndNHc58BfPUHsAnvi0='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://api.github.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gluco</title>
 <meta name="robots" content="noindex">
@@ -464,11 +464,14 @@ function trend(rs, now){
 function detect(rs, now, act = 0){
   const t = trend(rs, now); if(!t) return null;
   const {v, k} = t, in30 = k == null ? v : v + k*30;
+  /* desde 80, solo se avisa si la última lectura sigue cayendo: la recta de 20 min tarda en ver que se frena */
+  const u = rs[rs.length-1], q = rs.find(r => r[0] >= u[0] - 150e3), sigue = v < 80 || q === u || (v - q[1])/((u[0] - q[0])/60e3) <= -0.6;
+  const p = rs.find(r => r[0] >= u[0] - 630e3), baja = Math.max(0, p[1] - v), bm = Math.round((u[0] - p[0])/60e3);
   if(v < 54) return {kind:'hypo54', v, k};
   if(v < 70) return {kind:'hypo', v, k};
-  if(k != null && k <= -0.5 && in30 < 70) return {kind:'toLow', v, k, min: Math.max(5, Math.round((v-70)/-k/5)*5)};
+  if(sigue && k != null && k <= -0.5 && in30 < 70) return {kind:'toLow', v, k, baja, bm, min: Math.max(5, Math.round((v-70)/-k/5)*5)};
   /* todavía lejos de 70, pero bajando con bastante rápida por actuar */
-  if(k != null && k <= -0.3 && v < 110 && act > 1.5) return {kind:'toLow', v, k, act: Math.round(act*10)/10};
+  if(sigue && k != null && k <= -0.3 && v < 110 && act > 1.5) return {kind:'toLow', v, k, baja, bm, act: Math.round(act*10)/10};
   if(v > 250 && !(k <= -0.5)) return {kind:'hyper', v, k};
   if(k != null && k >= 1 && v > 180 && in30 > 250) return {kind:'toHigh', v, k, min: Math.max(5, Math.round((250-v)/k/5)*5)};
   return null;
@@ -486,6 +489,11 @@ function advise(a, now){
     toHigh: ['#92400e', `Subida rápida: ${a.v} y subiendo`, [`A este ritmo pasas de 250 en unos ${a.min} min.`, 'No tomes más hidratos por ahora y bebe agua. Si te encuentras bien, un paseo suave ayuda.', rap ? `Llevas rápida de hace ${ago(rap.t)} que puede seguir actuando: no acumules dosis.` : meal ? 'No consta rápida para esta comida: comprueba si te la pusiste y sigue la pauta de tu médico.' : 'Comprueba si te falta alguna dosis y sigue la pauta de tu médico.', 'Vuelve a mirar en 30 min.']]
   };
   if(a.act) R.toLow = ['#c2410c', `Bajando con insulina activa: ${a.v}`, [`Te quedan unas ${String(a.act).replace('.', ',')} U de rápida por actuar: puede seguir bajando.`, 'Ten azúcar a mano y no te pongas más rápida ahora. Vuelve a mirar en 15 min.', 'Si bajas de 80 o te notas raro, mide con glucómetro. Si lo confirma, toma 10–15 g de hidratos rápidos.']];
+  if(a.kind === 'toLow'){
+    if(a.baja) R.toLow[2].unshift(`Has bajado ${a.baja} en ${a.bm} min.`);
+    if(meal && meal.total >= 15 && now - meal.t < 90*60e3) R.toLow[2].push(`Has comido hace ${ago(meal.t)}: puede frenarse, pero no siempre. Mide antes de tomar más.`);
+    R.toLow[2].push('Si vas conduciendo: toma azúcar, para en cuanto puedas y míralo parado.');
+  }
   const [color, title, steps] = R[a.kind]; return {color, title, steps, ctx};
 }
 function checkAlert(){
@@ -494,7 +502,7 @@ function checkAlert(){
   /* si se corta la señal en plena bajada, el aviso no desaparece */
   if(!(stale && low && now - last[0] < 60*60e3)) al = detect(readings, now, activeIns('rapida', now).reduce((a,d) => a + d.left, 0));
   const el = $('alert');
-  if(hushed && (!al || now > hushed.until || RANK[al.kind] > hushed.rank)) hushed = null;
+  if(hushed && (now > hushed.until || al && RANK[al.kind] > hushed.rank)) hushed = null;
   /* aviso cerrado pero todavía vigente: queda una línea en la pantalla principal */
   $('tira').hidden = !(al && hushed); if(al && hushed){ const x = advise(al, now); $('tira').textContent = x.title + ' · ver qué hacer'; $('tira').style.background = x.color; }
   if(!al || hushed){ el.hidden = true; return; }

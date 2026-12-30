@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-QyX0u/OLZTjyiXKb+pWLgrR+2HalmDVYIaIHxDrrVQA=' 'sha256-beHS2cVUroW93GUlfTNxBnB/yndNHc58BfPUHsAnvi0='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://api.github.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-QyX0u/OLZTjyiXKb+pWLgrR+2HalmDVYIaIHxDrrVQA=' 'sha256-LgLw8MYF02fFdJjJesupg8tZPG2kmqfw7jdcev6ia0c='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://api.github.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gluco</title>
 <meta name="robots" content="noindex">
@@ -222,7 +222,16 @@ body:not(.ver) #home>.now{flex:1 1 200px;flex-direction:column;justify-content:c
 body:not(.ver) .now .big{font-size:clamp(96px,30vw,150px)}
 body:not(.ver) #home>.daily{flex:1 1 238px;min-height:238px;display:flex;flex-direction:column}
 body:not(.ver) #chart{flex:1 1 0;min-height:0;height:0}
-body:not(.ver) .now .unit{display:block}
+body:not(.ver) .now .unit{display:none}
+/* anillo: rápida que queda por actuar (lleno = 8 U). Solo en la vista simple */
+.nv{white-space:nowrap}#anillo,#act{display:none}
+body:not(.ver) .cn{--an:max(150px,min(76vw,300px,33vh));position:relative;width:var(--an);height:var(--an);display:flex;flex-direction:column;align-items:center;justify-content:center}
+body:not(.ver) #anillo{display:block;position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+#anillo circle{fill:none;stroke:#fff;stroke-opacity:.26;stroke-width:13}
+#anilloV{stroke-opacity:1!important;stroke-linecap:round;transition:stroke-dasharray .6s}
+body:not(.ver) .cn .big{font-size:calc(var(--an)*.29)}body:not(.ver) .cn #arrow{font-size:calc(var(--an)*.15);margin-left:4px}
+body:not(.ver) #act{display:block;font-size:max(14px,calc(var(--an)*.062));font-weight:600;margin-top:2px}
+body:not(.ver) .cn #ago{font-size:13px;margin-top:4px;max-width:68%}
 .ojo #conn{font-weight:600;color:var(--ink)}
 </style>
 <main class="wrap" id="home">
@@ -231,7 +240,7 @@ body:not(.ver) .now .unit{display:block}
   <div id="setup"></div>
   <button id="tira" hidden></button>
   <section class="card now">
-    <div><span class="big" id="val">--</span><span id="arrow"></span> <span class="unit">mg/dL</span><div id="ago">Esperando la primera lectura</div></div>
+    <div class="cn"><svg id="anillo" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92"/><circle cx="100" cy="100" r="92" pathLength="100" id="anilloV"/></svg><span class="nv"><span class="big" id="val">--</span><span id="arrow"></span></span> <span class="unit">mg/dL</span><div id="act"></div><div id="ago">Esperando la primera lectura</div></div>
     <span id="chip">Sin datos</span>
   </section>
   <style>
@@ -588,6 +597,9 @@ function activeIns(type, now){
 }
 function renderIob(){
   const now = Date.now(), n1 = x => (Math.round(x*10)/10).toLocaleString('es-ES');
+  const rq = activeIns('rapida', now).reduce((a,d) => a + d.left, 0), rp = rq < .05 ? 0 : Math.min(100, rq/8*100);
+  $('anilloV').style.strokeDasharray = `${rp} 200`; $('anilloV').style.opacity = rp ? 1 : 0;
+  $('act').textContent = insState === 'load' ? 'Cargando insulina…' : insState !== 'ok' ? 'No sé la insulina activa' : rp ? `${n1(rq)} U activas` : 'Sin rápida apuntada';
   const dur = ms => { const m = Math.max(1, Math.round(ms/60000)); return m < 60 ? `${m} min` : `${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')} min`; };
   const when = t => (new Date(t).toDateString() === new Date(now).toDateString() ? '' : t > now ? 'mañana ' : 'ayer ') + hm(t);
   const phase = t => { const m = (now-t)/60000; const p = rapPow(m), pk = 'máximo hacia las ' + hm(t+RAP_P*60e3); return p >= .9 ? 'en su efecto máximo' : m > RAP_P ? 'efecto bajando' : (m < 20 ? 'empezando a actuar, ' : 'efecto subiendo, ') + pk; };
